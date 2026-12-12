@@ -28,6 +28,10 @@ jobs:
           npm install @capacitor/core @capacitor/android
           npm install -D @capacitor/cli
           npx cap init "Mess Bill" com.jobayer.messbill --web-dir www
+          cat > capacitor.config.json <<'JSON'
+          {"appId":"com.jobayer.messbill","appName":"Mess Bill","webDir":"www","server":{"url":"https://jrtemporary96-ai.github.io/Mess-Bill/","cleartext":false}}
+          JSON
+          rm -f capacitor.config.ts
           npx cap add android
       - name: Set app icon
         run: |
