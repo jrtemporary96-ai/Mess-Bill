@@ -51,7 +51,8 @@ th:first-child,td:first-child{text-align:left}
 .nv span{font-size:22px}.nv .on{color:var(--p);font-weight:700;background:var(--bg)}
 .ft{text-align:center;color:var(--mu);font-size:12px;margin:18px 0 6px}
 .er{color:var(--r);font-size:13px;margin-top:8px}
-#bz{display:none;position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:var(--p);color:#fff;padding:8px 16px;border-radius:20px;font-size:13px;z-index:9}
+.off{background:#fdcb6e;color:#2d2400;font-size:14px}
+#bz{display:none;position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:var(--p);color:#fff;padding:8px 16px;border-radius:20px;font-size:13px;z-index:9;max-width:90%;text-align:center}
 </style>
 </head>
 <body>
@@ -64,7 +65,7 @@ var API = "https://script.google.com/macros/s/AKfycbzhQ1QK1iLAgHm_-Ni0XQ2Ybl2JYu
 // ==================================================
 var CATS = [["🐟","মাছ","Fish"],["🍗","মাংস","Meat"],["🥚","ডিম","Egg"],["🥦","সবজি","Veg"],["🍚","চাল-ডাল","Rice/Dal"],["🧂","তেল-মসলা","Oil/Spice"],["🥛","দুধ-ফল","Milk/Fruit"],["🛒","অন্যান্য","Other"]];
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}return null}
-var S={members:[],entries:[],pays:[]},U="",P="",tab="add",cat="",cf=null,msg="",lang=ls("l")||"bn",month=new Date().toISOString().slice(0,7);
+var S={members:[],entries:[],pays:[]},U="",P="",tab="add",cat="",cf=null,msg="",OFF=false,lang=ls("l")||"bn",month=new Date().toISOString().slice(0,7);
 function t(b,e){return lang==="bn"?b:e}
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
@@ -76,16 +77,31 @@ function norm(s){s=s||{};return{members:(s.members&&s.members.length)?s.members:
 function setTheme(x){document.documentElement.setAttribute("data-t",x);ls("t",x)}
 function toggleTheme(){setTheme(document.documentElement.getAttribute("data-t")==="d"?"l":"d");render()}
 function toggleLang(){lang=lang==="bn"?"en":"bn";ls("l",lang);if($("ap").style.display==="block")render();else loginUI()}
+function toast(m){var b=$("bz");b.textContent=m;b.style.display="block";setTimeout(function(){b.style.display="none"},2400)}
+async function hs(u,p){try{var b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(u+"|"+p));return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")}catch(e){return ""}}
 // ---------- server ----------
 async function call(a,s){var r=await fetch(API,{method:"POST",body:JSON.stringify({a:a,u:U,p:P,s:s})});return r.json()}
-async function load(){var r=await call("load");if(!r.ok)throw 0;S=norm(r.s)}
-async function mut(fn){$("bz").textContent=t("সেভ হচ্ছে...","Saving...");$("bz").style.display="block";
+async function load(){var r;try{r=await call("load")}catch(e){throw "net"}
+if(!r||!r.ok)throw "bad";
+S=norm(r.s);ls("cache",JSON.stringify(r.s||null));ls("ct",String(Date.now()));ls("ph",await hs(U,P));OFF=false}
+async function mut(fn){
+if(OFF){toast(t("অফলাইনে লেখা বা বদলানো যায় না।","Cannot edit while offline."));return render()}
+$("bz").textContent=t("সেভ হচ্ছে...","Saving...");$("bz").style.display="block";
 try{await load();fn();await call("save",S)}catch(e){msg=t("নেটওয়ার্কে সমস্যা, আবার চেষ্টা করো।","Network problem, try again.")}
 $("bz").style.display="none";render()}
+async function offlineIn(){var c=ls("cache");if(c===null)return 0;var h=await hs(U,P);if(!h||h!==ls("ph"))return -1;S=norm(JSON.parse(c));OFF=true;return 1}
+async function goOnline(){try{await load();render()}catch(e){toast(t("এখনো নেট পাওয়া যাচ্ছে না।","Still offline."))}}
+window.addEventListener("online",function(){if(OFF)goOnline()});
 // ---------- login ----------
 function loginUI(){$("lg").style.display="flex";$("lg").innerHTML='<div class="lc"><div style="font-size:48px">🍚</div><h2>'+t("মেস হিসাব","Mess Hisab")+'</h2><input id="lu" placeholder="'+t("ইউজার নেম","Username")+'" autocapitalize="off"><label></label><input id="lp" type="password" inputmode="numeric" placeholder="'+t("পিন কোড","PIN code")+'"><button class="b" onclick="login()">'+t("ঢোকো","Login")+'</button><div class="er" id="le"></div><button class="b s" onclick="toggleLang()">'+t("English","বাংলা")+'</button><div class="ft">Developed by Jobayer</div></div>'}
 async function login(){U=$("lu").value.trim();P=$("lp").value.trim();$("le").textContent="";
-try{await load();ls("u",U);ls("p",P);start()}catch(e){$("le").textContent=t("নাম বা পিন ঠিক নেই, অথবা ইন্টারনেট নেই।","Wrong name/PIN, or no internet.")}}
+try{await load();ls("u",U);ls("p",P);start()}
+catch(e){
+if(e!=="net"){$("le").textContent=t("নাম বা পিন ঠিক নেই।","Wrong name or PIN.");return}
+var k=await offlineIn();
+if(k===1){ls("u",U);ls("p",P);start()}
+else if(k===-1)$("le").textContent=t("নাম বা পিন ঠিক নেই।","Wrong name or PIN.");
+else $("le").textContent=t("নেট নেই। অফলাইনে ঢুকতে আগে একবার নেট দিয়ে লগইন করতে হবে।","No internet. Log in once online first.")}}
 function start(){$("lg").style.display="none";$("ap").style.display="block";render()}
 function logout(){ls("u",null);ls("p",null);location.reload()}
 // ---------- helpers ----------
@@ -101,8 +117,9 @@ var v=tab==="add"?vAdd():tab==="sum"?vSum():tab==="pay"?vPay():tab==="mem"?vMem(
 var tot=0;mE().forEach(function(e){tot+=e.a});var cnt=S.members.length||1;
 var dk=document.documentElement.getAttribute("data-t")==="d";
 var hero=tab==="add"?'<div class="ring"><div class="mu">'+t("এই মাসের মোট বাজার","Total bazar this month")+'</div><div class="amt">৳'+money(tot)+'</div><div class="mu">'+t("মাথাপিছু","Per head")+' ৳'+money(tot/cnt)+'</div></div>':"";
+var bn=OFF?'<div class="c off">📴 '+t("অফলাইন, শেষ আপডেট: ","Offline, last updated: ")+esc(new Date(+ls("ct")).toLocaleString())+' <button class="x" style="color:#2d2400;text-decoration:underline" onclick="goOnline()">'+t("আবার চেষ্টা","Retry")+'</button></div>':"";
 var h='<div class="hd'+(tab==="add"?"":" s")+'"><div class="top"><span>🍚 '+t("মেস হিসাব","Mess Hisab")+'</span><span><button class="ib" onclick="toggleLang()">'+t("EN","বাং")+'</button><button class="ib" onclick="toggleTheme()">'+(dk?"☀️":"🌙")+'</button><button class="ib" onclick="logout()">⎋</button></span></div>'+hero+'</div>';
-h+='<div class="bd'+(tab==="add"?" h":"")+'"><div class="c"><label style="margin-top:0">'+t("মাস","Month")+'</label><input type="month" value="'+month+'" onchange="month=this.value||month;render()"></div>'+v+'<div class="ft">Developed by Jobayer</div></div>';
+h+='<div class="bd'+(tab==="add"?" h":"")+'">'+bn+'<div class="c"><label style="margin-top:0">'+t("মাস","Month")+'</label><input type="month" value="'+month+'" onchange="month=this.value||month;render()"></div>'+v+'<div class="ft">Developed by Jobayer</div></div>';
 h+='<div class="nv">'+T.map(function(x){return '<button class="'+(tab===x[0]?"on":"")+'" onclick="tab=\''+x[0]+'\';msg=\'\';render()"><span>'+x[1]+'</span>'+x[2]+'</button>'}).join("")+'</div>';
 $("ap").innerHTML=h}
 function vAdd(){
@@ -152,7 +169,8 @@ if(!/^\d{4}-\d{2}-\d{2}$/.test(d)||!w||!(a>0))return;if(S.members.indexOf(w)<0)S
 (async function(){
 setTheme(ls("t")||(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"d":"l"));
 loginUI();U=ls("u")||"";P=ls("p")||"";
-if(U){try{await load();start()}catch(e){}}
+if(U){try{await load();start()}catch(e){if(e==="net"&&(await offlineIn())===1)start()}}
+if("serviceWorker" in navigator){try{navigator.serviceWorker.register("sw.js")}catch(e){}}
 })();
 </script>
 </body>
