@@ -276,7 +276,7 @@ document.addEventListener("touchstart",function(e){ptOn=((window.scrollY||docume
 document.addEventListener("touchmove",function(e){if(!ptOn)return;ptD=e.touches[0].clientY-ptY;if(ptD>0){var el=ptEl();el.style.transition="none";el.style.transform="translateY("+(Math.min(ptD,110)-50)+"px)";el.firstChild.style.transform="rotate("+(ptD*3)+"deg)"}},{passive:true});
 document.addEventListener("touchend",async function(){if(!ptOn)return;ptOn=false;var el=ptEl();el.style.transition="transform .2s";
 if(ptD>90){el.style.transform="translateY(14px)";var a=el.firstChild.animate([{transform:"rotate(0deg)"},{transform:"rotate(360deg)"}],{duration:700,iterations:Infinity});await refresh();a.cancel()}
-el.style.transform="translateY(-60px)";ptD=0});---------- start ----------
+el.style.transform="translateY(-60px)";ptD=0});//---------- start ----------
 (async function(){
 setTheme(ls("t")||(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"d":"l"));
 loginUI();U=ls("u")||"";P=ls("p")||"";
