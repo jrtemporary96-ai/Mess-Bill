@@ -276,7 +276,179 @@ document.addEventListener("touchstart",function(e){ptOn=((window.scrollY||docume
 document.addEventListener("touchmove",function(e){if(!ptOn)return;ptD=e.touches[0].clientY-ptY;if(ptD>0){var el=ptEl();el.style.transition="none";el.style.transform="translateY("+(Math.min(ptD,110)-50)+"px)";el.firstChild.style.transform="rotate("+(ptD*3)+"deg)"}},{passive:true});
 document.addEventListener("touchend",async function(){if(!ptOn)return;ptOn=false;var el=ptEl();el.style.transition="transform .2s";
 if(ptD>90){el.style.transform="translateY(14px)";var a=el.firstChild.animate([{transform:"rotate(0deg)"},{transform:"rotate(360deg)"}],{duration:700,iterations:Infinity});await refresh();a.cancel()}
-el.style.transform="translateY(-60px)";ptD=0});//---------- start ----------
+el.style.transform="translateY(-60px)";ptD=0});
+// ====== ধাপ ১: সব নতুন বদল ======
+var ME=ls("me")||"",TZ=ls("tz")||"Asia/Riyadh",profOf="",editId=null,uOpen=false,lastLk="",USERS=null,UL=false,umsg="",openP="",openM=-1;
+// ---------- তারিখ ও সময় (সৌদি ডিফল্ট) ----------
+function tzO(){return TZ==="local"?{}:{timeZone:TZ}}
+function today(){return new Date().toLocaleDateString("en-CA",tzO())}
+function curM(){return today().slice(0,7)}
+function hr(){return (+new Date().toLocaleTimeString("en-GB",Object.assign({hour:"2-digit",hour12:false},tzO())).slice(0,2))%24}
+function dline(){return new Date().toLocaleDateString(lang==="bn"?"bn-BD":"en-GB",Object.assign({weekday:"long",day:"numeric",month:"long",year:"numeric"},tzO()))}
+function tline(){return new Date().toLocaleTimeString(lang==="bn"?"bn-BD":"en-US",Object.assign({hour:"2-digit",minute:"2-digit"},tzO()))}
+function tzL(){return TZ==="local"?t("ফোনের সময়","Phone time"):TZ==="Asia/Riyadh"?t("সৌদি সময়","Saudi time"):t("বাংলাদেশ সময়","Bangladesh time")}
+function cycleTz(){TZ=TZ==="Asia/Riyadh"?"Asia/Dhaka":TZ==="Asia/Dhaka"?"local":"Asia/Riyadh";ls("tz",TZ);render()}
+setInterval(function(){var e=$("clk");if(e)e.textContent=tline()},15000);
+function greet(){var h=hr(),g=h>=5&&h<12?["☀️","Good Morning","শুভ সকাল"]:h>=12&&h<16?["🌤️","Good Noon","শুভ দুপুর"]:h>=16&&h<20?["🌇","Good Evening","শুভ সন্ধ্যা"]:["🌙","Good Night","শুভ রাত্রি"];
+return g[0]+" "+g[1]+(lang==="bn"?" · "+g[2]:"")+", "+esc(U)}
+// ---------- সার্ভার ----------
+function norm(s){s=s||{};return{members:(s.members&&s.members.length)?s.members:["আমি","বন্ধু ২","বন্ধু ৩","বন্ধু ৪"],entries:s.entries||[],pays:s.pays||[],span:s.span||{},fin:s.fin||{},mm:s.mm||""}}
+async function applyLoad(r){S=norm(r.s);ROLE=r.role||"admin";MASTER=!!r.master;ME=r.me||"";ls("role",ROLE);ls("master",MASTER?"1":"0");ls("me",ME);ls("cache",JSON.stringify(r.s||null));ls("ct",String(Date.now()));ls("ph",await hs(U,P));OFF=false}
+async function load(){var r;try{r=await call("load")}catch(e){throw "net"}if(!r||!r.ok)throw "bad";await applyLoad(r)}
+async function mut(fn){
+if(ROLE==="viewer"){toast(t("আপনি শুধু দেখতে পারবেন।","View only."));return render()}
+if(OFF){toast(t("অফলাইনে লেখা বা বদলানো যায় না।","Cannot edit while offline."));return render()}
+$("bz").textContent=t("সেভ হচ্ছে...","Saving...");$("bz").style.display="block";
+try{await load();fn();var r=await call("save",S);
+if(r&&r.ok){if(r.s){S=norm(r.s);ls("cache",JSON.stringify(r.s))}}
+else{msg=r&&r.err==="fin"?t("এই মাস চূড়ান্ত করা, বদলানো যায় না।","This month is finalized."):t("সেভ হয়নি, আবার চেষ্টা করো।","Not saved, try again.");try{await load()}catch(x){}}}
+catch(e){msg=t("নেটওয়ার্কে সমস্যা, আবার চেষ্টা করো।","Network problem, try again.")}
+$("bz").style.display="none";render()}
+function finM(m){return !!(S.fin&&S.fin[m])}
+function canDel(e){if(finM(e.d.slice(0,7)))return false;if(MASTER)return true;return ROLE==="admin"&&e.by===U&&Date.now()-(e.at||e.id)<864e5}
+// ---------- লগইন, লক ও সতর্কবার্তা ----------
+function loginUI(){$("lg").style.display="flex";$("lg").innerHTML='<div class="lc"><div id="lk"></div><div style="font-size:48px">🍚</div><h2>'+t("মেস হিসাব","Mess Hisab")+'</h2><input id="lu" placeholder="'+t("ইউজার নেম","Username")+'" autocapitalize="off"><label></label><input id="lp" type="password" inputmode="numeric" placeholder="'+t("পিন কোড","PIN code")+'"><div class="mu" style="margin-top:6px;text-align:left">⚠️ '+t("৪ বার ভুল পিন দিলে অ্যাকাউন্ট বন্ধ হয়ে যাবে।","Your account will be locked after 4 wrong PIN attempts.")+'</div><button class="b" onclick="login()">'+t("ঢোকো","Login")+'</button><div class="er" id="le"></div><button class="b s" onclick="toggleLang()">'+t("English","বাংলা")+'</button><div class="ft">Developed by Jobayer Mia</div></div>';showLk(lastLk)}
+function showLk(k){var e=$("lk");if(!e)return;if(!k){e.innerHTML="";return}
+e.innerHTML='<div style="background:var(--r);color:#fff;border-radius:14px;padding:12px;margin-bottom:14px;text-align:left"><b style="font-size:16px">🔒 '+(k==="m"?t("৩০ মিনিট পরে আবার চেষ্টা করুন","Please try again after 30 minutes"):t("আপনার অ্যাকাউন্ট বন্ধ হয়ে গেছে","Your account is locked"))+'</b>'+(k==="m"?"":'<div style="margin-top:4px">'+t("জোবায়ের ভাইয়ের সাথে যোগাযোগ করুন।","Please contact Jobayer Bhai.")+'</div>')+'</div>'}
+async function login(){U=$("lu").value.trim();P=$("lp").value.trim();$("le").textContent="";lastLk="";showLk("");
+var r=null;try{r=await call("load")}catch(e){r=null}
+if(r&&r.ok){await applyLoad(r);ls("u",U);ls("p",P);ls("of","0");start();return}
+if(r){
+if(r.err==="locked"){lastLk="u";showLk("u")}
+else if(r.err==="mlocked"){lastLk="m";showLk("m")}
+else $("le").textContent=r.left!=null?t("নাম বা পিন ঠিক নেই। আর "+r.left+" বার চেষ্টা বাকি।","Wrong name or PIN. "+r.left+" attempts left."):t("নাম বা পিন ঠিক নেই।","Wrong name or PIN.");
+return}
+if(Number(ls("of")||0)>=4){$("le").textContent=t("৪ বার ভুল হয়েছে। নেট দিয়ে লগইন করুন।","4 wrong attempts. Please log in online.");return}
+var k=await offlineIn();
+if(k===1){ls("of","0");ME=ls("me")||"";ROLE=ls("role")||"viewer";MASTER=ls("master")==="1";ls("u",U);ls("p",P);start()}
+else if(k===-1){ls("of",String(Number(ls("of")||0)+1));$("le").textContent=t("নাম বা পিন ঠিক নেই।","Wrong name or PIN.")}
+else $("le").textContent=t("নেট নেই। অফলাইনে ঢুকতে আগে একবার নেট দিয়ে লগইন করতে হবে।","No internet. Log in once online first.")}
+// ---------- বাকির হিসাব (শুধু আগের মাস) ----------
+function pastBal(n){var cur=curM(),ms={};S.entries.concat(S.pays).forEach(function(x){var m=x.d.slice(0,7);if(m<cur)ms[m]=1});
+var L=Object.keys(ms).sort().map(function(m){var r=calc(m);return{m:m,a:Math.round(((r.sp[n]||0)-(r.dy[n]||0)*r.rate)*100)/100}});
+var pn=0;S.pays.forEach(function(x){if(x.f===n)pn+=x.a;if(x.t===n)pn-=x.a});
+L.forEach(function(x){if(pn>0&&x.a<0){var u=Math.min(pn,-x.a);x.a+=u;pn-=u}else if(pn<0&&x.a>0){var u2=Math.min(-pn,x.a);x.a-=u2;pn+=u2}});
+var owe=0,get=0;L.forEach(function(x){if(x.a<-0.005)owe-=x.a;else if(x.a>0.005)get+=x.a});
+return{list:L.filter(function(x){return Math.abs(x.a)>0.005}),owe:owe,get:get,adv:pn>0?pn:0}}
+function duesLine(){if(!ME)return"";var b=pastBal(ME);if(b.owe<=0.005)return"";
+var ms=b.list.filter(function(x){return x.a<-0.005}).map(function(x){return mname(x.m).split(" ")[0]}).join(", ");
+return t("আপনি "+ms+" মাসে ৳"+money(b.owe)+" বাকি আছেন","You owe ৳"+money(b.owe)+" ("+ms+")")}
+// ---------- মূল পর্দা ----------
+function render(){
+month=curM();
+if(!MASTER&&tab==="mem")tab="sum";
+var T=[["add","🛒",t("বাজার","Bazar")],["sum","📊",t("হিসাব","Summary")],["pay","💸",t("পরিশোধ","Payments")],["mem","👥",t("সদস্য","Members")],["past","🗓️",t("বিগত মাস","Past")]];
+if(!MASTER)T.splice(3,1);
+var v=tab==="add"?vAdd():tab==="sum"?vSum():tab==="pay"?vPay():tab==="mem"?vMem():tab==="profile"?vProf():vPast();
+var r=calc(month),dk=document.documentElement.getAttribute("data-t")==="d",nm=ME||U||"?",dl=duesLine();
+var hero=tab==="add"?'<div class="ring"><div class="mu">'+t("এই মাসের মোট বাজার","Total bazar this month")+'</div><div class="amt">৳'+money(r.tot)+'</div>'+(dl?'<div style="font-size:12px;color:var(--r);font-weight:700;margin-top:4px;line-height:1.3;padding:0 8px">'+dl+'</div>':'')+'</div>':"";
+var bn=OFF?'<div class="c off">📴 '+t("অফলাইন, শেষ আপডেট: ","Offline, last updated: ")+esc(new Date(+ls("ct")).toLocaleString())+' <button class="x" style="color:#2d2400;text-decoration:underline" onclick="goOnline()">'+t("আবার চেষ্টা","Retry")+'</button></div>':"";
+var h='<div class="hd'+(tab==="add"?"":" s")+'"><div class="top"><span style="display:flex;align-items:center"><button class="ib" style="margin:0 8px 0 0;border-radius:50%;width:36px;height:36px;padding:0;font-weight:800" onclick="profOf=\'\';tab=\'profile\';render()">'+esc(nm.charAt(0).toUpperCase())+'</button>'+t("মেস হিসাব","Mess Hisab")+(ROLE==="viewer"?" 👀":"")+'</span><span><button class="ib" onclick="cycleCur()">'+CUR+'</button><button class="ib" onclick="toggleLang()">'+t("EN","বাং")+'</button><button class="ib" onclick="toggleTheme()">'+(dk?"☀️":"🌙")+'</button><button class="ib" onclick="logout()">⎋</button></span></div><div style="font-size:14px;margin-top:8px">'+greet()+'</div><div style="opacity:.92;font-size:13px;margin-top:2px">📅 '+dline()+' · 🕒 <span id="clk">'+tline()+'</span> <button class="ib" style="margin:0 0 0 4px;padding:2px 8px;font-size:11px" onclick="cycleTz()">🌍 '+tzL()+'</button></div>'+hero+'</div>';
+h+='<div class="bd'+(tab==="add"?" h":"")+'">'+bn+v+'<div class="ft">Developed by Jobayer Mia</div></div>';
+h+='<div class="nv">'+T.map(function(x){return '<button class="'+(tab===x[0]?"on":"")+'" onclick="tab=\''+x[0]+'\';msg=\'\';pastSel=\'\';render()"><span>'+x[1]+'</span>'+x[2]+'</button>'}).join("")+'</div>';
+$("ap").innerHTML=CUR==="৳"?h:h.split("৳").join(CUR)}
+// ---------- বাজার (মোছা, ঠিক করা, কে লিখেছে) ----------
+function rowE(e){var m=e.d.slice(0,7);
+if(editId===e.id)return '<div class="mb"><label style="margin-top:0">'+t("তারিখ","Date")+'</label><input type="date" id="ed" value="'+e.d+'"><label>'+t("কে বাজার করেছে","Who bought")+'</label><select id="ew">'+S.members.map(function(x){return '<option'+(x===e.w?" selected":"")+'>'+esc(x)+'</option>'}).join("")+'</select><label>'+t("কত টাকা","Amount")+'</label><input type="number" id="ea" inputmode="decimal" value="'+e.a+'"><label>'+t("আইটেম","Item")+'</label><select id="ec"><option value="">—</option>'+CATS.map(function(c){return '<option value="'+c[0]+'"'+(c[0]===e.c?" selected":"")+'>'+c[0]+' '+c[lang==="bn"?1:2]+'</option>'}).join("")+'</select><label>'+t("নোট","Note")+'</label><input id="en" value="'+esc(e.n||"")+'"><div class="g2"><button class="b" onclick="saveE('+e.id+')">'+t("সেভ করো","Save")+'</button><button class="b s" onclick="editE('+e.id+')">'+t("বাতিল","Cancel")+'</button></div></div>';
+return '<div class="r"><div style="display:flex;align-items:center"><span class="ic">'+(e.c||"🛒")+'</span><div><b>'+esc(e.w)+'</b><div class="mu">'+esc(e.n||cl(e.c))+(e.by?" · "+esc(e.by):"")+'</div></div></div><div>৳'+money(e.a)+(MASTER&&!finM(m)?' <button class="x xe" style="color:var(--p)" onclick="editE('+e.id+')">✏️</button>':'')+(canDel(e)?' <button class="x xd" onclick="del('+e.id+')">'+(cf===e.id?t("নিশ্চিত?","Sure?"):t("মুছো","Del"))+'</button>':'')+'</div></div>'}
+function editE(id){editId=editId===id?null:id;render()}
+function saveE(id){var d=$("ed").value,w=$("ew").value,a=parseFloat($("ea").value),n=$("en").value.trim(),c=$("ec").value;
+if(!d||!w||!(a>0)){toast(t("তারিখ, নাম আর টাকা ঠিকমতো দাও।","Enter date, name and amount."));return}
+editId=null;mut(function(){S.entries.forEach(function(e){if(e.id===id){e.d=d;e.w=w;e.a=a;e.n=n;e.c=c}})})}
+function vAdd(){var h="";
+if(ROLE!=="viewer")h+='<div class="c"><label style="margin-top:0">'+t("তারিখ","Date")+'</label><input type="date" id="d" value="'+today()+'"><label>'+t("কে বাজার করেছে","Who bought")+'</label><select id="w">'+opts(0)+'</select><label>'+t("কত টাকা","Amount")+'</label><input type="number" id="a" inputmode="decimal" placeholder="450"><label>'+t("কী কিনেছ","What was bought")+'</label><div class="chips">'+chipsH()+'</div><label>'+t("নোট (ঐচ্ছিক)","Note (optional)")+'</label><input id="n" placeholder="'+t("যেমন: রুই মাছ ২ কেজি","e.g. Rui fish 2 kg")+'"><button class="b" onclick="addE()">'+t("যোগ করো","Add")+'</button><div class="mu" style="margin-top:8px">'+esc(msg)+'</div></div>';
+var AL=mE().reverse(),L=showAll?AL:AL.slice(0,5),last="";h+='<div class="c">';
+if(!AL.length)h+='<div class="mu">'+t("এই মাসে এখনো কিছু লেখা হয়নি।","Nothing added this month yet.")+'</div>';
+L.forEach(function(e){if(e.d!==last){h+='<div class="dh">'+dm(e.d)+'</div>';last=e.d}h+=rowE(e)});
+if(AL.length>5)h+='<button class="b s" onclick="showAll=!showAll;render()">'+(showAll?t("কম দেখাও ▲","Show less ▲"):t("আরও দেখো ("+(AL.length-5)+"টি) ▼","Show more ("+(AL.length-5)+") ▼"))+'</button>';
+return h+'</div>'}
+function addE(){var d=$("d").value,w=$("w").value,a=parseFloat($("a").value),n=$("n").value.trim();
+if(!d||!w||!(a>0)){msg=t("তারিখ, নাম আর টাকা ঠিকমতো দাও।","Enter date, name and amount.");return render()}
+if(finM(d.slice(0,7))){msg=t("ওই মাস চূড়ান্ত করা, বাজার যোগ করা যাবে না।","That month is finalized.");return render()}
+var c=cat;cat="";msg=t("যোগ হয়েছে ✓","Added ✓");mut(function(){S.entries.push({id:Date.now(),d:d,w:w,a:a,n:n,c:c,by:U})})}
+// ---------- হিসাব, আইটেম ধরে খরচ ----------
+function tableH(r){
+var h='<div class="g2"><div class="st"><span class="mu" style="color:#fff">'+t("মোট বাজার","Total")+'</span><b>৳'+money(r.tot)+'</b></div><div class="st o"><span style="font-size:13px">'+t("পুরো মাসের মাথাপিছু","Per head, full month")+' ('+r.cnt+')</span><b>৳'+money(r.full)+'</b></div></div>';
+h+='<div class="c sc"><table><tr><th>'+t("নাম","Name")+'</th>'+(r.part?'<th>'+t("দিন","Days")+'</th>':'')+'<th>'+t("করেছে","Spent")+'</th><th>'+t("ভাগ","Share")+'</th><th>'+t("হিসাব","Balance")+'</th></tr>';
+Object.keys(r.sp).forEach(function(m){var share=(r.dy[m]||0)*r.rate,b=r.sp[m]-share;
+h+='<tr><td>'+esc(m)+'</td>'+(r.part?'<td>'+(r.dy[m]||0)+'/'+r.D+'</td>':'')+'<td>৳'+money(r.sp[m])+'</td><td>৳'+money(share)+'</td><td class="'+(b>=0?"pos":"neg")+'">'+(b>=0?t("পাবে ","Gets "):t("দেবে ","Owes "))+'৳'+money(Math.abs(b))+'</td></tr>'});
+h+='</table>';
+if(r.part)h+='<div class="mu" style="margin-top:10px">'+t("যে যত দিন ছিল, তত দিনের ভাগ ধরা হয়েছে।","Each person pays only for the days they were here.")+'<br>'+r.notes.join("<br>")+'</div>';
+return h+'</div>'}
+function catH(m){var tot=0,g={};S.entries.forEach(function(e){if(e.d.slice(0,7)===m){var k=e.c||"🛒";g[k]=(g[k]||0)+e.a;tot+=e.a}});
+var ks=Object.keys(g).sort(function(a,b){return g[b]-g[a]});if(!ks.length)return"";
+var h='<div class="c"><b>'+t("আইটেম ধরে খরচ","Spending by item")+'</b>';
+ks.forEach(function(k){var p=tot?g[k]*100/tot:0;h+='<div style="margin-top:10px"><div class="r" style="border:0;padding:0"><div>'+k+' '+cl(k)+'</div><div>৳'+money(g[k])+' · '+Math.round(p)+'%</div></div><div style="height:8px;border-radius:6px;background:var(--bd);margin-top:4px"><div style="height:8px;border-radius:6px;width:'+p+'%;background:linear-gradient(90deg,var(--p),var(--p2))"></div></div></div>'});
+return h+'</div>'}
+function vSum(){return tableH(calc(month))+catH(month)+'<div class="mu">'+t("“করেছে” = ওই মাসে যত টাকার বাজার করেছে। “ভাগ” = থাকা দিন অনুযায়ী ভাগ। পরিশোধের টাকা পরিশোধ ট্যাবে সবচেয়ে পুরনো বাকি থেকে কাটা হয়।","Spent = bazar paid. Share = split by days present. Payments are applied to the oldest dues in the Payments tab.")+'</div>'}
+// ---------- পরিশোধ ----------
+function togP(i){var n=S.members[i];openP=openP===n?"":n;render()}
+function vPay(){var h="";
+if(MASTER)h+='<div class="c"><div class="mu">'+t("কেউ বাকি টাকা শোধ করলে এখানে লেখো। কিস্তিতে দিলে প্রতিবার আলাদা লেখো। টাকা সবচেয়ে পুরনো বাকি থেকে কাটা হবে।","Record settlements here. Each payment is applied to the oldest dues first.")+'</div><label>'+t("তারিখ","Date")+'</label><input type="date" id="pd" value="'+today()+'"><label>'+t("কে দিয়েছে","Paid by")+'</label><select id="pf">'+opts(0)+'</select><label>'+t("কাকে দিয়েছে","Paid to")+'</label><select id="pt">'+opts(1)+'</select><label>'+t("কত টাকা","Amount")+'</label><input type="number" id="pa" inputmode="decimal"><button class="b" onclick="addP()">'+t("পরিশোধ যোগ করো","Add payment")+'</button><div class="mu" style="margin-top:8px">'+esc(msg)+'</div></div>';
+var r=calc(curM());
+h+='<div class="c"><b>'+t("আগের মাসের বাকি / পাওনা","Dues from past months")+'</b><div class="mu">'+t("নামে চাপলে বিস্তারিত দেখাবে।","Tap a name for details.")+'</div>';
+S.members.forEach(function(m,i){var b=pastBal(m),o=openP===m;
+h+='<div class="mb"><div class="r" style="cursor:pointer;padding:2px 0" onclick="togP('+i+')"><div><b>'+esc(m)+'</b></div><div class="'+(b.owe>0.005?"neg":"pos")+'">'+(b.owe>0.005?t("বাকি ","Owes ")+'৳'+money(b.owe):(b.get>0.005?t("পাবে ","Gets ")+'৳'+money(b.get):t("কিছু নেই ✓","Clear ✓")))+' '+(o?"▲":"▼")+'</div></div>';
+if(o){h+='<div class="mu" style="margin-top:6px">'+t("এই মাসে বাজার করেছে: ","Bought this month: ")+'৳'+money(r.sp[m]||0)+'</div>';
+b.list.forEach(function(x){h+='<div class="r"><div>'+mname(x.m)+'</div><div class="'+(x.a<0?"neg":"pos")+'">'+(x.a<0?t("বাকি ","Owes "):t("পাবে ","Gets "))+'৳'+money(Math.abs(x.a))+'</div></div>'});
+if(b.adv>0.005)h+='<div class="mu">'+t("অগ্রিম জমা: ","Advance: ")+'৳'+money(b.adv)+'</div>';
+S.pays.filter(function(x){return x.f===m||x.t===m}).sort(function(a,c){return a.d<c.d?1:-1}).slice(0,10).forEach(function(x){h+='<div class="r"><div><b>'+esc(x.f)+'</b> → <b>'+esc(x.t)+'</b><div class="mu">'+dm(x.d)+'</div></div><div>৳'+money(x.a)+(MASTER?' <button class="x" onclick="delP('+x.id+')">'+(cf===x.id?t("নিশ্চিত?","Sure?"):t("মুছো","Del"))+'</button>':'')+'</div></div>'})}
+h+='</div>'});
+return h+'</div>'}
+// ---------- সদস্য ও অ্যাপ ইউজার (ফর্ম ওপরে, তালিকা নিচে) ----------
+function vMem(){
+var h='<div class="c"><b>➕ '+t("নতুন সদস্য","New member")+'</b><label>'+t("নাম","Name")+'</label><input id="nm" placeholder="'+t("নাম","Name")+'"><label>'+t("যোগ দেওয়ার তারিখ (মাঝ মাসে এলে দাও)","Joining date (fill if joined mid-month)")+'</label><input type="date" id="nf"><button class="b" onclick="addM()">'+t("সদস্য যোগ করো","Add member")+'</button></div>';
+h+='<div class="c"><b>👥 '+t("সদস্যরা","Members")+' ('+S.members.length+')</b><div class="mu">'+t("নামে চাপলে যোগ/বের হওয়ার তারিখ দেখা ও বদলানো যাবে। কেউ চলে গেলে “বাদ” না দিয়ে শেষ তারিখ দাও, নইলে আগের মাসের হিসাব বদলে যাবে।","Tap a name to see or change dates. If someone leaves, set an end date instead of Remove.")+'</div>';
+S.members.forEach(function(m,i){var s=S.span[m]||{},o=openM===i,sub=(s.f?t("যোগ: ","Joined: ")+dm(s.f):"")+(s.t?(s.f?" · ":"")+t("শেষ: ","Left: ")+dm(s.t):"");
+h+='<div class="mb"><div class="r" style="cursor:pointer;padding:2px 0" onclick="togM('+i+')"><div><b>'+esc(m)+'</b>'+(sub?'<div class="mu">'+sub+'</div>':'')+'</div><span class="mu">'+(o?"▲":"▼")+'</span></div>';
+if(o)h+='<div style="margin-top:8px"><label>'+t("নাম","Name")+'</label><input value="'+esc(m)+'" onchange="ren('+i+',this.value)"><div class="g2"><div><label>'+t("শুরুর তারিখ","Joined")+'</label><input type="date" value="'+(s.f||"")+'" onchange="setS('+i+',\'f\',this.value)"></div><div><label>'+t("শেষ তারিখ","Left")+'</label><input type="date" value="'+(s.t||"")+'" onchange="setS('+i+',\'t\',this.value)"></div></div><button class="b s" onclick="rm('+i+')">'+t("বাদ দাও","Remove")+'</button></div>';
+h+='</div>'});
+return h+'</div>'+usersBlock()}
+function ren(i,v){v=v.trim();if(!v)return;var o=S.members[i];
+mut(function(){S.entries.forEach(function(e){if(e.w===o)e.w=v});S.pays.forEach(function(x){if(x.f===o)x.f=v;if(x.t===o)x.t=v});if(S.span[o]){S.span[v]=S.span[o];delete S.span[o]}if(S.mm===o)S.mm=v;S.members[i]=v});
+call("renmember",null,{n:o,nm:v}).then(function(){USERS=null}).catch(function(){})}
+function usersBlock(){
+if(!MASTER)return "";
+if(USERS===null&&!UL){UL=true;loadUsers()}
+var mo=function(sel){return '<option value="">'+t("— কেউ না —","— none —")+'</option>'+S.members.map(function(m){return '<option'+(m===sel?" selected":"")+'>'+esc(m)+'</option>'}).join("")};
+var h='<div class="c"><b>🔐 '+t("নতুন অ্যাপ ইউজার","New app user")+'</b><div class="mu">'+t("এডমিন শুধু বাজার লিখতে পারবে। দর্শক শুধু দেখবে। একই নামে আবার যোগ করলে নতুন পিন বসবে।","Admins can only add bazar. Viewers can only see. Adding the same name again resets the PIN.")+'</div><label>'+t("ইউজার নেম","Username")+'</label><input id="un" autocapitalize="off"><label>'+t("পিন (কমপক্ষে ৪ সংখ্যা, ৬ হলে ভালো)","PIN (min 4 digits, 6 is better)")+'</label><input id="up" inputmode="numeric"><label>'+t("ভূমিকা","Role")+'</label><select id="ur"><option value="viewer">'+t("দর্শক (শুধু দেখবে)","Viewer (view only)")+'</option><option value="admin">'+t("এডমিন (বাজার লিখতে পারবে)","Admin (can add bazar)")+'</option></select><label>'+t("এই ইউজার কোন সদস্য?","Which member is this user?")+'</label><select id="um">'+mo("")+'</select><button class="b" onclick="addU()">'+t("ইউজার যোগ করো","Add user")+'</button><div class="mu" style="margin-top:6px">'+esc(umsg)+'</div></div>';
+h+='<div class="c"><button class="b s" style="margin-top:0" onclick="uOpen=!uOpen;render()">👥 '+t("সব ইউজার","All users")+' ('+(USERS?USERS.length:0)+') '+(uOpen?"▲":"▼")+'</button>';
+if(uOpen)(USERS||[]).forEach(function(u,i){h+='<div class="mb"><div class="r" style="padding:2px 0"><div style="cursor:pointer" onclick="viewProf('+i+')"><b>'+esc(u.name)+'</b> '+(u.locked?'🔒':'')+'<div class="mu">'+(u.role==="admin"?"👑 "+t("এডমিন","Admin"):"👀 "+t("দর্শক","Viewer"))+'</div></div><div>'+(u.locked?'<button class="x" style="color:var(--g)" onclick="unlockU('+i+')">'+t("আনলক","Unlock")+'</button>':'')+'<button class="x" onclick="delU('+i+')">'+(cf==="u"+i?t("নিশ্চিত?","Sure?"):t("মুছো","Del"))+'</button></div></div><label>'+t("সদস্য","Member")+'</label><select onchange="linkU('+i+',this.value)">'+mo(u.member)+'</select></div>'});
+h+='</div><div class="c"><label style="margin-top:0">'+t("আমার (মাস্টারের) সদস্য নাম","My (master) member name")+'</label><select onchange="setMM(this.value)">'+mo(S.mm)+'</select></div>';
+return h}
+async function addU(){var n=$("un").value.trim(),p=$("up").value.trim(),r=$("ur").value,m=$("um").value;
+if(!n||p.length<4){umsg=t("নাম দাও, পিন কমপক্ষে ৪ সংখ্যা।","Enter a name and a PIN of 4+ digits.");return render()}
+try{var x=await call("adduser",null,{n:n,np:p,nr:r,nm:m});if(x.ok){USERS=x.users;umsg=t("ইউজার যোগ হয়েছে ✓","User added ✓")}else umsg=t("যোগ হয়নি। নামটা অন্য কিছু দাও।","Not added. Try another name.")}catch(e){umsg=t("নেটওয়ার্কে সমস্যা।","Network problem.")}render()}
+async function unlockU(i){try{var x=await call("unlock",null,{n:USERS[i].name});if(x.ok)USERS=x.users}catch(e){}render()}
+async function linkU(i,v){try{var x=await call("linkuser",null,{n:USERS[i].name,nm:v});if(x.ok)USERS=x.users}catch(e){}render()}
+function setMM(v){mut(function(){S.mm=v})}
+function viewProf(i){var m=USERS[i].member;if(!m){toast(t("এই ইউজার কোনো সদস্যের সাথে জোড়া নেই।","This user is not linked to a member."));return}profOf=m;tab="profile";render()}
+// ---------- প্রোফাইল ----------
+function vProf(){var n=profOf||ME;
+if(!n)return '<div class="c">'+t("আপনার ইউজার কোনো সদস্যের সাথে জোড়া নেই। জোবায়ের ভাইয়ের সাথে যোগাযোগ করুন।","Your user is not linked to a member. Please contact Jobayer Bhai.")+'</div>';
+var r=calc(curM()),b=pastBal(n),sp=r.sp[n]||0;
+var h=(profOf&&MASTER?'<button class="b s" style="margin-top:0" onclick="profOf=\'\';tab=\'mem\';render()">← '+t("সব ইউজার","All users")+'</button>':'')+'<div class="c" style="text-align:center"><div style="width:64px;height:64px;border-radius:50%;background:linear-gradient(135deg,var(--p),var(--p2));color:#fff;font-size:28px;font-weight:800;display:flex;align-items:center;justify-content:center;margin:0 auto 8px">'+esc(n.charAt(0).toUpperCase())+'</div><b style="font-size:20px">'+esc(n)+'</b></div>';
+h+='<div class="g2"><div class="st"><span style="font-size:13px">'+t("এই মাসের বাজার","Bazar this month")+'</span><b>৳'+money(sp)+'</b></div><div class="st o"><span style="font-size:13px">'+t("আগের মাসের বাকি","Past dues")+'</span><b>৳'+money(b.owe)+'</b></div></div>';
+h+='<div class="c"><b>'+t("আগের মাসগুলো","Past months")+'</b>';
+if(!b.list.length)h+='<div class="mu" style="margin-top:6px">'+t("আগের মাসের কোনো বাকি বা পাওনা নেই ✓","No past dues or credits ✓")+'</div>';
+b.list.forEach(function(x){h+='<div class="r"><div>'+mname(x.m)+'</div><div class="'+(x.a<0?"neg":"pos")+'">'+(x.a<0?t("বাকি ","Owes "):t("পাবে ","Gets "))+'৳'+money(Math.abs(x.a))+'</div></div>'});
+if(b.adv>0.005)h+='<div class="mu" style="margin-top:6px">'+t("অগ্রিম জমা: ","Advance: ")+'৳'+money(b.adv)+'</div>';
+return h+'</div>'}
+// ---------- বিগত মাস (চূড়ান্ত করা) ----------
+function toggleFin(m){mut(function(){S.fin=S.fin||{};if(S.fin[m])delete S.fin[m];else S.fin[m]=true})}
+function vPast(){var cur=curM(),ms={};
+S.entries.concat(S.pays).forEach(function(x){var m=x.d.slice(0,7);if(m<cur)ms[m]=1});
+var L=Object.keys(ms).sort().reverse();
+if(pastSel&&ms[pastSel]){var f=finM(pastSel),EL=S.entries.filter(function(e){return e.d.slice(0,7)===pastSel}).sort(function(a,b){return a.d<b.d?1:-1});
+var h='<button class="b s" style="margin-top:0" onclick="pastSel=\'\';render()">← '+t("সব মাস","All months")+'</button><div class="c" style="text-align:center"><b style="font-size:18px">'+mname(pastSel)+'</b>'+(f?'<div class="mu">🔒 '+t("চূড়ান্ত করা","Finalized")+'</div>':'')+'</div>'+tableH(calc(pastSel))+catH(pastSel);
+if(MASTER)h+='<button class="b'+(f?' s':'')+'" onclick="toggleFin(\''+pastSel+'\')">'+(f?t("🔓 আবার খোলো","🔓 Reopen"):t("🔒 মাস চূড়ান্ত করো","🔒 Finalize month"))+'</button>';
+h+='<div class="c"><b>'+t("বাজারের তালিকা","Bazar list")+'</b>';EL.forEach(function(e){h+=rowE(e)});
+return h+'</div>'}
+var h2='<div class="c"><div class="mu">'+t("শেষ হয়ে যাওয়া মাসগুলো এখানে নিজে থেকে জমা হবে। মাসের নামে চাপলে তার হিসাব দেখাবে।","Finished months are added here automatically. Tap a month to see its summary.")+'</div></div><div class="c">';
+if(!L.length)h2+='<div class="mu">'+t("এখনো কোনো বিগত মাস নেই।","No past months yet.")+'</div>';
+L.forEach(function(m){h2+='<div class="r" style="cursor:pointer" onclick="pastSel=\''+m+'\';render()"><div><b>'+mname(m)+'</b>'+(finM(m)?' 🔒':'')+'</div><div>৳'+money(calc(m).tot)+' ›</div></div>'});
+return h2+'</div>'}
+//---------- start ----------
 (async function(){
 setTheme(ls("t")||(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"d":"l"));
 loginUI();U=ls("u")||"";P=ls("p")||"";
