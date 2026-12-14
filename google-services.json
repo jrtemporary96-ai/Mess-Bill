@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "163282461384",
+    "project_id": "mess-hisab-2b5d9",
+    "storage_bucket": "mess-hisab-2b5d9.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:163282461384:android:d971b368d0746dfd50fbfd",
+        "android_client_info": {
+          "package_name": "com.jobayer.messbill"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyCJpnCMjYgO99jbzAZn9Riig_lyX4opscw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
