@@ -683,6 +683,38 @@ h+='<div class="c"><b>💸 '+t("পরিশোধের ইতিহাস","Pa
 if(!ps.length)h+='<div class="mu" style="margin-top:6px">'+t("কোনো পরিশোধ নেই।","No payments.")+'</div>';
 ps.forEach(function(x){h+='<div class="r"><div>'+x.tx+'<div class="mu">'+dm(x.d)+'</div></div><div>৳'+money(x.a)+'</div></div>'});
 return h+'</div><button class="b s" onclick="shareMine()">📤 '+t("আমার হিসাব শেয়ার করো","Share my account")+'</button>'}
+// ====== ভাগ গ: পালা, ফিরিয়ে আনো, নোটিশ ======
+function norm(s){s=s||{};return{members:(s.members&&s.members.length)?s.members:["আমি","বন্ধু ২","বন্ধু ৩","বন্ধু ৪"],entries:s.entries||[],pays:s.pays||[],span:s.span||{},fin:s.fin||{},mm:s.mm||"",noeat:s.noeat||{},bills:s.bills||[],outs:s.outs||[],turns:s.turns||{},rs:s.rs||"",notice:s.notice||null}}
+var tOpen=false,nOpen=false,ubT=null;
+function nextDay(d,i){var x=new Date(d);x.setDate(x.getDate()+i);return x.toISOString().slice(0,10)}
+function turnOf(d,noOv){S.turns=S.turns||{};if(!noOv&&S.turns[d])return S.turns[d];
+var L=S.members.filter(eats).filter(function(n){var s=S.span[n]||{};return !(s.f&&s.f>d)&&!(s.t&&s.t<d)});if(!L.length)return"";
+var rs=S.rs||curM()+"-01",n=Math.round((new Date(d)-new Date(rs))/864e5);return L[((n%L.length)+L.length)%L.length]}
+function setToday(n){mut(function(){var L=S.members.filter(eats),i=L.indexOf(n);if(i<0)return;var dt=new Date(today());dt.setDate(dt.getDate()-i);S.rs=dt.toISOString().slice(0,10);if(S.turns)delete S.turns[today()]})}
+function setTurn(d,v){mut(function(){S.turns=S.turns||{};if(v)S.turns[d]=v;else delete S.turns[d]})}
+function turnCard(){var L=S.members.filter(eats);if(!L.length)return"";
+var td=today(),h='<div class="c"><div class="r" style="border:0;padding:0"><div><div class="mu">🛒 '+t("আজ বাজারের পালা","Today's bazar turn")+'</div><b style="font-size:18px">'+esc(turnOf(td)||"—")+'</b><div class="mu" style="margin-top:2px">'+t("কাল: ","Tomorrow: ")+esc(turnOf(nextDay(td,1))||"—")+'</div></div>'+(MASTER?'<button class="x" style="color:var(--p);font-size:14px" onclick="tOpen=!tOpen;render()">'+(tOpen?t("বন্ধ","Close"):t("বদলাও","Edit"))+'</button>':'')+'</div>';
+if(MASTER&&tOpen){h+='<label>'+t("আজ থেকে পালা শুরু হবে যার থেকে","Rotation continues from today with")+'</label><select onchange="if(this.value)setToday(this.value)"><option value="">—</option>'+L.map(function(n){return '<option>'+esc(n)+'</option>'}).join("")+'</select><div class="mu" style="margin-top:10px">'+t("আগামী ৭ দিন (যেকোনো দিন আলাদা করে বদলানো যায়)","Next 7 days (change any day)")+'</div>';
+for(var i=0;i<7;i++){var d=nextDay(td,i),ov=S.turns&&S.turns[d];
+h+='<div class="r"><div>'+dm(d)+(ov?' ✏️':'')+'</div><select style="width:160px" onchange="setTurn(\''+d+'\',this.value)"><option value="">'+esc(turnOf(d,true)||"—")+' ('+t("নিজে","auto")+')</option>'+L.map(function(n){return '<option'+(ov===n?" selected":"")+'>'+esc(n)+'</option>'}).join("")+'</select></div>'}}
+return h+'</div>'}
+function noticeCard(){var n=S.notice,h="";
+if(n&&n.t)h+='<div class="c" style="background:linear-gradient(135deg,#fdcb6e,#e84393);color:#fff"><b>📢 '+t("নোটিশ","Notice")+'</b><div style="margin-top:4px;white-space:pre-wrap">'+esc(n.t)+'</div><div style="font-size:11px;opacity:.85;margin-top:6px">'+dm(n.d)+'</div></div>';
+if(MASTER){h+='<div class="c" style="padding:10px"><button class="b s" style="margin-top:0" onclick="nOpen=!nOpen;render()">📢 '+t("নোটিশ লিখো","Write notice")+' '+(nOpen?"▲":"▼")+'</button>';
+if(nOpen)h+='<textarea id="nt" style="margin-top:8px" placeholder="'+t("যেমন: শুক্রবার সবাই বাজার ছুটি","e.g. No bazar on Friday")+'">'+esc(n?n.t:"")+'</textarea><div class="g2"><button class="b" onclick="saveNotice()">'+t("সেভ","Save")+'</button><button class="b s" onclick="clearNotice()">'+t("মুছে দাও","Remove")+'</button></div>';
+h+='</div>'}
+return h}
+function saveNotice(){var v=$("nt").value.trim();nOpen=false;mut(function(){S.notice=v?{t:v,d:today()}:null})}
+function clearNotice(){nOpen=false;mut(function(){S.notice=null})}
+// ---------- মোছার পর ফিরিয়ে আনো ----------
+function undoBar(e){var b=$("ub");
+if(!b){b=document.createElement("div");b.id="ub";b.style.cssText="position:fixed;left:50%;transform:translateX(-50%);bottom:calc(86px + env(safe-area-inset-bottom));background:#1e1b3a;color:#fff;padding:10px 14px;border-radius:14px;z-index:25;display:flex;gap:12px;align-items:center;font-size:14px;box-shadow:0 6px 20px rgba(0,0,0,.4)";document.body.appendChild(b)}
+b.style.display="flex";b.innerHTML='<span>'+t("মুছে গেছে","Deleted")+'</span><button class="x" style="color:#fdcb6e;font-size:14px;font-weight:700" id="ubb">↩️ '+t("ফিরিয়ে আনো","Undo")+'</button>';
+$("ubb").onclick=function(){b.style.display="none";clearTimeout(ubT);var c=JSON.parse(JSON.stringify(e));mut(function(){if(!S.entries.some(function(x){return x.id===c.id}))S.entries.push(c)})};
+clearTimeout(ubT);ubT=setTimeout(function(){b.style.display="none"},8000)}
+function del(id){if(cf!==id){cf=id;return render()}cf=null;var old=S.entries.filter(function(e){return e.id===id})[0];
+mut(function(){S.entries=S.entries.filter(function(e){return e.id!==id})}).then(function(){if(old&&!S.entries.some(function(x){return x.id===id}))undoBar(old)})}
+var _vaG=vAdd;vAdd=function(){return noticeCard()+turnCard()+_vaG()};
 //---------- start ----------
 (async function(){
 setTheme(ls("t")||(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"d":"l"));
