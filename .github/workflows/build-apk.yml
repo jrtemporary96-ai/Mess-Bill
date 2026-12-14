@@ -10,7 +10,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -27,12 +27,16 @@ jobs:
           npm init -y
           npm install @capacitor/core @capacitor/android
           npm install -D @capacitor/cli
+          npm install @capacitor/push-notifications
           npx cap init "Mess Bill" com.jobayer.messbill --web-dir www
           cat > capacitor.config.json <<'JSON'
           {"appId":"com.jobayer.messbill","appName":"Mess Bill","webDir":"www","server":{"url":"https://jrtemporary96-ai.github.io/Mess-Bill/","cleartext":false}}
           JSON
           rm -f capacitor.config.ts
           npx cap add android
+          cp google-services.json android/app/google-services.json
+          sed -i 's#<application#<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application#' android/app/src/main/AndroidManifest.xml
+          npx cap sync android
       - name: Set app icon
         run: |
           pip install --quiet pillow
@@ -47,6 +51,12 @@ jobs:
               for name in ('ic_launcher.png','ic_launcher_round.png','ic_launcher_foreground.png'):
                   im.resize((s,s), Image.LANCZOS).save(os.path.join(folder,name))
           PY
+      - name: Use fixed signing key
+        env:
+          KS: ${{ secrets.ANDROID_DEBUG_KS }}
+        run: |
+          mkdir -p ~/.android
+          if [ -n "$KS" ]; then echo "$KS" | base64 -d > ~/.android/debug.keystore; fi
       - name: Build APK
         run: |
           cd android
