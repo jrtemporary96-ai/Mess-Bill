@@ -1,0 +1,17 @@
+name: Make signing key
+on: workflow_dispatch
+jobs:
+  key:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+      - name: Create key and save as secret
+        env:
+          GH_TOKEN: ${{ secrets.GH_PAT }}
+        run: |
+          keytool -genkey -v -keystore debug.keystore -storepass android -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          base64 -w0 debug.keystore > ks.b64
+          gh secret set ANDROID_DEBUG_KS --repo ${{ github.repository }} < ks.b64
