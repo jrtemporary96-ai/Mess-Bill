@@ -54,6 +54,7 @@ th:first-child,td:first-child{text-align:left}
 .er{color:var(--r);font-size:13px;margin-top:8px}
 .off{background:#fdcb6e;color:#2d2400;font-size:14px}
 #bz{display:none;position:fixed;top:calc(10px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:var(--p);color:#fff;padding:8px 16px;border-radius:20px;font-size:13px;z-index:9;max-width:90%;text-align:center}
+input[type=date]{min-width:0}.g2>*{min-width:0}table{font-size:13px}th,td{padding:8px 4px}td:first-child{white-space:normal;word-break:break-word;max-width:110px}.av{display:inline-flex;width:34px;height:34px;border-radius:50%;color:#fff;align-items:center;justify-content:center;font-weight:800;margin-right:8px;vertical-align:middle}.grey{opacity:.55}.plusb{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,var(--p),var(--p2));color:#fff!important;font-size:28px!important;box-shadow:0 8px 20px rgba(108,92,231,.45);margin-top:-22px}.bdg{background:var(--r);color:#fff;border-radius:10px;padding:1px 7px;font-size:11px;font-weight:800}
 </style>
 </head>
 <body>
@@ -170,7 +171,7 @@ function delP(id){if(cf!==id){cf=id;return render()}cf=null;mut(function(){S.pay
 function vMem(){
 var h='<div class="c"><div class="mu">'+t("যারা একসাথে খাও তাদের নাম বসাও। কেউ মাসের মাঝে এলে শুরুর তারিখ, আর চলে গেলে শেষ তারিখ দাও (ফাঁকা = পুরো সময়)। চলে গেলে “বাদ” না দিয়ে শেষ তারিখ দাও, নইলে আগের মাসের হিসাব বদলে যাবে।","Add everyone who eats together. If someone joins mid-month set a start date, if someone leaves set an end date (empty = whole time). Prefer an end date over Remove so old months stay correct.")+'</div>';
 S.members.forEach(function(m,i){var s=S.span[m]||{};
-h+='<div class="mb"><div class="r" style="padding-top:0"><input value="'+esc(m)+'" onchange="ren('+i+',this.value)"><button class="x" onclick="rm('+i+')">'+t("বাদ","Remove")+'</button></div><div class="g2"><div><label>'+t("শুরুর তারিখ","Joined")+'</label><input type="date" value="'+(s.f||"")+'" onchange="setS('+i+',\'f\',this.value)"></div><div><label>'+t("শেষ তারিখ","Left")+'</label><input type="date" value="'+(s.t||"")+'" onchange="setS('+i+',\'t\',this.value)"></div></div></div>'});
+h+='<div class="mb"><div class="r" style="padding-top:0"><input value="'+esc(m)+'" onchange="ren('+i+',this.value)"><button class="x" onclick="rm('+i+')">'+t("বাদ","Remove")+'</button></div><div class="g2"><div><label>'+t("শুরুর তারিখ","Joined")+'</label><input type="date" value="'+(s.f||"")+'" onchange="setS('+i+',\'f\',this.value)"></div><div><label>'+t("শেষ তারিখ","Left")+'</label><input type="date" value="'+(s.t||"")+'" onchange="syncLeave('+i+',this.value)"></div></div></div>'});
 return h+'<label>'+t("নতুন সদস্য","New member")+'</label><input id="nm" placeholder="'+t("নাম","Name")+'"><label>'+t("যোগ দেওয়ার তারিখ (মাঝ মাসে এলে দাও)","Joining date (fill if joined mid-month)")+'</label><input type="date" id="nf"><button class="b" onclick="addM()">'+t("সদস্য যোগ করো","Add member")+'</button></div>'}
 function ren(i,v){v=v.trim();if(!v)return;mut(function(){var o=S.members[i];S.entries.forEach(function(e){if(e.w===o)e.w=v});S.pays.forEach(function(x){if(x.f===o)x.f=v;if(x.t===o)x.t=v});if(S.span[o]){S.span[v]=S.span[o];delete S.span[o]}S.members[i]=v})}
 function rm(i){if(S.members.length<2)return;mut(function(){var n=S.members[i];S.members.splice(i,1);delete S.span[n]})}
@@ -239,7 +240,7 @@ function vMem(){
 var h='<div class="c"><div class="mu">'+t("নামে চাপলে যোগ/বের হওয়ার তারিখ দেখা ও বদলানো যাবে। মাঝ মাসে এলে শুরুর তারিখ, চলে গেলে শেষ তারিখ দাও। চলে গেলে “বাদ” না দিয়ে শেষ তারিখ দাও, নইলে আগের মাসের হিসাব বদলে যাবে।","Tap a name to see or change join/leave dates. Prefer an end date over Remove so old months stay correct.")+'</div>';
 S.members.forEach(function(m,i){var s=S.span[m]||{},o=openM===i,sub=(s.f?t("যোগ: ","Joined: ")+dm(s.f):"")+(s.t?(s.f?" · ":"")+t("শেষ: ","Left: ")+dm(s.t):"");
 h+='<div class="mb"><div class="r" style="cursor:pointer;padding:2px 0" onclick="togM('+i+')"><div><b>'+esc(m)+'</b>'+(sub?'<div class="mu">'+sub+'</div>':'')+'</div><span class="mu">'+(o?"▲":"▼")+'</span></div>';
-if(o)h+='<div style="margin-top:8px"><label>'+t("নাম","Name")+'</label><input value="'+esc(m)+'" onchange="ren('+i+',this.value)"><div class="g2"><div><label>'+t("শুরুর তারিখ","Joined")+'</label><input type="date" value="'+(s.f||"")+'" onchange="setS('+i+',\'f\',this.value)"></div><div><label>'+t("শেষ তারিখ","Left")+'</label><input type="date" value="'+(s.t||"")+'" onchange="setS('+i+',\'t\',this.value)"></div></div><button class="b s" onclick="rm('+i+')">'+t("বাদ দাও","Remove")+'</button></div>';
+if(o)h+='<div style="margin-top:8px"><label>'+t("নাম","Name")+'</label><input value="'+esc(m)+'" onchange="ren('+i+',this.value)"><div class="g2"><div><label>'+t("শুরুর তারিখ","Joined")+'</label><input type="date" value="'+(s.f||"")+'" onchange="setS('+i+',\'f\',this.value)"></div><div><label>'+t("শেষ তারিখ","Left")+'</label><input type="date" value="'+(s.t||"")+'" onchange="syncLeave('+i+',this.value)"></div></div><button class="b s" onclick="rm('+i+')">'+t("বাদ দাও","Remove")+'</button></div>';
 h+='</div>'});
 h+='<label>'+t("নতুন সদস্য","New member")+'</label><input id="nm" placeholder="'+t("নাম","Name")+'"><label>'+t("যোগ দেওয়ার তারিখ (মাঝ মাসে এলে দাও)","Joining date (fill if joined mid-month)")+'</label><input type="date" id="nf"><button class="b" onclick="addM()">'+t("সদস্য যোগ করো","Add member")+'</button></div>';
 return h+usersCard()}
@@ -401,7 +402,7 @@ var h='<div class="c"><b>➕ '+t("নতুন সদস্য","New member")+'<
 h+='<div class="c"><b>👥 '+t("সদস্যরা","Members")+' ('+S.members.length+')</b><div class="mu">'+t("নামে চাপলে যোগ/বের হওয়ার তারিখ দেখা ও বদলানো যাবে। কেউ চলে গেলে “বাদ” না দিয়ে শেষ তারিখ দাও, নইলে আগের মাসের হিসাব বদলে যাবে।","Tap a name to see or change dates. If someone leaves, set an end date instead of Remove.")+'</div>';
 S.members.forEach(function(m,i){var s=S.span[m]||{},o=openM===i,sub=(s.f?t("যোগ: ","Joined: ")+dm(s.f):"")+(s.t?(s.f?" · ":"")+t("শেষ: ","Left: ")+dm(s.t):"");
 h+='<div class="mb"><div class="r" style="cursor:pointer;padding:2px 0" onclick="togM('+i+')"><div><b>'+esc(m)+'</b>'+(sub?'<div class="mu">'+sub+'</div>':'')+'</div><span class="mu">'+(o?"▲":"▼")+'</span></div>';
-if(o)h+='<div style="margin-top:8px"><label>'+t("নাম","Name")+'</label><input value="'+esc(m)+'" onchange="ren('+i+',this.value)"><div class="g2"><div><label>'+t("শুরুর তারিখ","Joined")+'</label><input type="date" value="'+(s.f||"")+'" onchange="setS('+i+',\'f\',this.value)"></div><div><label>'+t("শেষ তারিখ","Left")+'</label><input type="date" value="'+(s.t||"")+'" onchange="setS('+i+',\'t\',this.value)"></div></div><button class="b s" onclick="rm('+i+')">'+t("বাদ দাও","Remove")+'</button></div>';
+if(o)h+='<div style="margin-top:8px"><label>'+t("নাম","Name")+'</label><input value="'+esc(m)+'" onchange="ren('+i+',this.value)"><div class="g2"><div><label>'+t("শুরুর তারিখ","Joined")+'</label><input type="date" value="'+(s.f||"")+'" onchange="setS('+i+',\'f\',this.value)"></div><div><label>'+t("শেষ তারিখ","Left")+'</label><input type="date" value="'+(s.t||"")+'" onchange="syncLeave('+i+',this.value)"></div></div><button class="b s" onclick="rm('+i+')">'+t("বাদ দাও","Remove")+'</button></div>';
 h+='</div>'});
 return h+'</div>'+usersBlock()}
 function ren(i,v){v=v.trim();if(!v)return;var o=S.members[i];
@@ -572,7 +573,7 @@ h+='<div class="c"><button class="b s" style="margin-top:0" onclick="mOpen=!mOpe
 if(mOpen){h+='<div class="mu" style="margin-top:8px">'+t("নামে চাপলে বদলানো যাবে। “মেসে খায়” মাসের শুরুতে বদলাও, নইলে আগের মাসের হিসাবও বদলে যাবে। চলে গেলে “বাদ” না দিয়ে শেষ তারিখ দাও।","Tap a name to edit. Change “Eats in mess” at the start of a month. If someone leaves, set an end date instead of Remove.")+'</div>';
 S.members.forEach(function(m,i){var s=S.span[m]||{},o=openM===i,sub=(eats(m)?"":"🧾 "+t("শুধু বিল","Bills only"))+(s.f?(eats(m)?"":" · ")+t("যোগ: ","Joined: ")+dm(s.f):"")+(s.t?" · "+t("শেষ: ","Left: ")+dm(s.t):"");
 h+='<div class="mb"><div class="r" style="cursor:pointer;padding:2px 0" onclick="togM('+i+')"><div><b>'+esc(m)+'</b>'+(sub?'<div class="mu">'+sub+'</div>':'')+'</div><span class="mu">'+(o?"▲":"▼")+'</span></div>';
-if(o)h+='<div style="margin-top:8px"><label>'+t("নাম","Name")+'</label><input value="'+esc(m)+'" onchange="ren('+i+',this.value)"><label style="display:flex;align-items:center;gap:8px;margin-top:12px"><input type="checkbox" style="width:auto" '+(eats(m)?"checked":"")+' onchange="setEat('+i+',this.checked)"> 🍽️ '+t("মেসে খায়","Eats in mess")+'</label><div class="g2"><div><label>'+t("শুরুর তারিখ","Joined")+'</label><input type="date" value="'+(s.f||"")+'" onchange="setS('+i+',\'f\',this.value)"></div><div><label>'+t("শেষ তারিখ","Left")+'</label><input type="date" value="'+(s.t||"")+'" onchange="setS('+i+',\'t\',this.value)"></div></div>'+leaveBlock(i)+'<button class="b s" onclick="rm('+i+')">'+t("বাদ দাও","Remove")+'</button></div>';
+if(o)h+='<div style="margin-top:8px"><label>'+t("নাম","Name")+'</label><input value="'+esc(m)+'" onchange="ren('+i+',this.value)"><label style="display:flex;align-items:center;gap:8px;margin-top:12px"><input type="checkbox" style="width:auto" '+(eats(m)?"checked":"")+' onchange="setEat('+i+',this.checked)"> 🍽️ '+t("মেসে খায়","Eats in mess")+'</label><div class="g2"><div><label>'+t("শুরুর তারিখ","Joined")+'</label><input type="date" value="'+(s.f||"")+'" onchange="setS('+i+',\'f\',this.value)"></div><div><label>'+t("শেষ তারিখ","Left")+'</label><input type="date" value="'+(s.t||"")+'" onchange="syncLeave('+i+',this.value)"></div></div>'+leaveBlock(i)+'<button class="b s" onclick="rm('+i+')">'+t("বাদ দাও","Remove")+'</button></div>';
 h+='</div>'})}
 return h+'</div>'+usersBlock()}
 function setEat(i,v){mut(function(){S.noeat=S.noeat||{};var n=S.members[i];if(v)delete S.noeat[n];else S.noeat[n]=true})}
@@ -789,6 +790,117 @@ function leaveBlock(i){if(!MASTER)return"";var n=S.members[i],sp=S.span[n]||{};
 if(sp.t&&sp.t<today())return '<div class="mu" style="margin-top:10px">🚪 '+t("মেস ছেড়ে গেছে: ","Left mess: ")+dm(sp.t)+t(" — হিসাব আগের মাসসহ সব থাকবে, বাকি থাকলে বাকির খাতায় থাকবে।"," — all history stays; dues stay in the dues list.")+'</div><button class="b s" onclick="reopenMember(\''+esc(n).replace(/'/g,"\\'")+'\')">↩️ '+t("আবার যোগ করো","Rejoin")+'</button>';
 var r=calc(curM()),sh=r.share[n]||0,spent=r.sp[n]||0,b=spent-sh;
 return '<div style="margin-top:12px;border-top:1px solid var(--bd);padding-top:10px"><b>🚪 '+t("মেস ছেড়ে গেছে","Left the mess")+'</b><div class="mu">'+t("চূড়ান্ত হিসাব (এই মাস): বাজার করেছে ৳","Final account (this month): spent ৳")+money(spent)+t(", ভাগ ৳",", share ৳")+money(sh)+' — <b class="'+(b>=0?"pos":"neg")+'">'+(b>=0?t("পাবে ৳","Gets ৳"):t("দেবে ৳","Owes ৳"))+money(Math.abs(b))+'</b><br>'+t("তারিখ পর্যন্ত ভাগ হবে, ওই দিনসহ। হিসাব মুছবে না — আগের মাসের ফাইলেও থাকবে। বাকি থাকলে সেদিন থেকেই বাকির খাতায় যাবে।","Share counts until that date, inclusive. Nothing is deleted — past months keep the record. Dues go to the dues list from that day.")+'</div><label>'+t("বের হওয়ার তারিখ","Leave date")+'</label><input type="date" id="lv'+i+'" value="'+today()+'" onchange="leaveCf=-1"><button class="b" style="background:var(--r)" onclick="leaveMember('+i+')">'+(leaveCf===i?t("নিশ্চিত? হিসাব close করো","Sure? Close account"):"🚪 "+t("মেস ছেড়ে গেছে","Left the mess"))+'</button></div>'}
+
+// ====== ভাগ ঙ: একই সদস্য আবার যোগ (একাধিক মেয়াদ) ======
+function periodsOf(n){var s=S.span[n]||{};if(s.periods&&s.periods.length)return s.periods;return[{f:s.f||null,t:s.t||null}]}
+function activeOn(n,d){return eats(n)&&periodsOf(n).some(function(p){return !(p.f&&p.f>d)&&!(p.t&&p.t<d)})}
+function calc(m){
+var tot=0,sp={},share={},dy={},D=new Date(+m.slice(0,4),+m.slice(5,7),0).getDate(),m0=m+"-01",m1=m+"-"+("0"+D).slice(-2),notes=[],part=false,cnt=0;
+S.members.filter(eats).forEach(function(n){sp[n]=0;share[n]=0;var days=0,qs=[];
+periodsOf(n).forEach(function(p){var a=(p.f&&p.f>m0)?p.f:m0,b=(p.t&&p.t<m1)?p.t:m1;
+if(a<=b){days+=Math.round((new Date(b)-new Date(a))/864e5)+1;
+if(a>m0)qs.push(t(Number(a.slice(8))+" তারিখে যোগ","joined day "+Number(a.slice(8))));
+if(b<m1)qs.push(t(Number(b.slice(8))+" তারিখে বের","left day "+Number(b.slice(8))))}});
+dy[n]=days;
+if(days>0){cnt++;if(days<D){part=true;notes.push("<b>"+esc(n)+"</b>: "+qs.join(", ")+" → "+t("শুধু থাকা দিনগুলোর বাজারের ভাগ","share only for days present"))}}});
+S.entries.forEach(function(e){if(e.d.slice(0,7)!==m)return;tot+=e.a;sp[e.w]=(sp[e.w]||0)+e.a;
+var L=S.members.filter(function(n){return activeOn(n,e.d)});
+if(!L.length)L=S.members.filter(eats);
+L.forEach(function(n){share[n]=(share[n]||0)+e.a/L.length})});
+var fullMembers=S.members.filter(function(n){return dy[n]===D});
+var full=fullMembers.length?fullMembers.reduce(function(x,n){return x+(share[n]||0)},0)/fullMembers.length:(cnt?tot/cnt:0);
+return{tot:tot,sp:sp,share:share,pm:{},dy:dy,D:D,rate:0,part:part,notes:notes,cnt:cnt||1,full:full}}
+function leaveMember(i){var n=S.members[i],el=$("lv"+i),d=el?el.value:today(),sp=S.span[n]||{};
+if(!d){toast(t("তারিখ দাও।","Enter a date."));return}
+var ps=periodsOf(n),open=ps[ps.length-1];
+if(open.f&&d<open.f){toast(t("বের হওয়ার তারিখ যোগ দেওয়ার আগের হতে পারে না।","Leave date cannot be before join date."));return}
+if(leaveCf!==i){leaveCf=i;render();return}
+leaveCf=-1;mut(function(){S.span[n]=S.span[n]||{};var P=periodsOf(n).map(function(p){return{f:p.f||null,t:p.t||null}});
+P[P.length-1].t=d;S.span[n].periods=P;S.span[n].t=d;if(!S.span[n].f&&P[0].f)S.span[n].f=P[0].f})}
+function reopenMember(n){mut(function(){S.span[n]=S.span[n]||{};var P=periodsOf(n).map(function(p){return{f:p.f||null,t:p.t||null}});
+P.push({f:today(),t:null});S.span[n].periods=P;delete S.span[n].t})}
+
+// ====== ভাগ চ: সাজানো interface + সব ঠিকঠাক (data মুছবে না) ======
+function norm(s){s=s||{};var o=Object.assign({},s);o.members=(s.members&&s.members.length)?s.members:["আমি","বন্ধু ২","বন্ধু ৩","বন্ধু ৪"];o.entries=s.entries||[];o.pays=s.pays||[];o.span=s.span||{};o.fin=s.fin||{};o.mm=s.mm||"";o.noeat=s.noeat||{};o.bills=s.bills||[];o.outs=s.outs||[];o.turns=s.turns||{};o.rs=s.rs||"";o.notice=s.notice||null;return o}
+function pastBal(n){var cur=curM(),ms={};
+S.entries.forEach(function(x){var m=x.d.slice(0,7);if(m<cur)ms[m]=1});
+var _lt=S.span[n]&&S.span[n].t;if(_lt&&_lt<=today()&&_lt.slice(0,7)===cur)ms[cur]=1;
+var L=Object.keys(ms).sort().map(function(m){var r=calc(m);return{m:m,a:eats(n)?Math.round(((r.sp[n]||0)-(r.share[n]||0))*100)/100:0}});
+var pin=0,pout=0;
+S.pays.forEach(function(x){if(x.k&&x.k!=="mess")return;if(x.f===n)pin+=x.a;if(x.t===n)pin-=x.a});
+(S.outs||[]).forEach(function(x){if(x.to===n)pout+=x.a});
+if(pin<0){pout-=pin;pin=0}
+L.forEach(function(x){if(pin>0&&x.a<0){var u=Math.min(pin,-x.a);x.a+=u;pin-=u}});
+L.forEach(function(x){if(pout>0&&x.a>0){var u=Math.min(pout,x.a);x.a-=u;pout-=u}});
+var owe=0,get=0;L.forEach(function(x){if(x.a<-0.005)owe-=x.a;else if(x.a>0.005)get+=x.a});
+var bl=[],bo=0;
+(S.bills||[]).forEach(function(b){if(b.m>=cur||(b.p||[]).indexOf(n)<0)return;var sh=b.a/b.p.length,pd=0;
+S.pays.forEach(function(x){if(x.k===b.id&&x.f===n)pd+=x.a});
+var rem=Math.round((sh-pd)*100)/100;if(rem>0.005){bl.push({id:b.id,n:b.n,m:b.m,rem:rem});bo+=rem}});
+return{list:L.filter(function(x){return Math.abs(x.a)>0.005}),owe:owe,get:get,adv:pin>0?pin:0,bills:bl,bo:bo}}
+function av(n){var cs=["#6c5ce7","#e84393","#00a383","#0984e3","#e17055","#f39c12","#00b894"],h=0;for(var i=0;i<n.length;i++)h+=n.charCodeAt(i);return '<span class="av" style="background:'+cs[h%cs.length]+'">'+esc(n.charAt(0).toUpperCase())+'</span>'}
+function lastBazar(n){var L=S.entries.filter(function(e){return e.w===n}).sort(function(a,b){return a.d<b.d?1:-1});if(!L.length)return t("এখনো বাজার করেনি","No bazar yet");var d=Math.round((new Date(today())-new Date(L[0].d))/864e5);return d<=0?t("আজ বাজার করেছে","Bazar today"):t("শেষ বাজার "+d+" দিন আগে","Last bazar "+d+"d ago")}
+function syncLeave(i,v){var e=$("lv"+i);if(e)e.value=v;setS(i,'t',v)}
+function syncEnd(i,v){leaveCf=-1;var e=document.querySelectorAll('input[type=date]');/* শেষ তারিখ ঘর মিলিয়ে দাও */var sp=S.span[S.members[i]]||{};setS(i,'t',v)}
+function leaveBlock(i){if(!MASTER)return"";var n=S.members[i],sp=S.span[n]||{};
+if(sp.t&&sp.t<=today())return '<div class="mu grey" style="margin-top:10px">🚪 '+t("মেস ছেড়ে গেছে: ","Left mess: ")+dm(sp.t)+t(" — হিসাব আগের মাসসহ সব থাকবে, বাকি থাকলে বাকির খাতায় থাকবে।"," — all history stays; dues stay in the dues list.")+'</div><button class="b s" onclick="reopenMember(\''+esc(n).replace(/'/g,"\\'")+'\')">↩️ '+t("আবার যোগ করো","Rejoin")+'</button>';
+var r=calc(curM()),sh=r.share[n]||0,spent=r.sp[n]||0,b=spent-sh;
+return '<div style="margin-top:12px;border-top:1px solid var(--bd);padding-top:10px"><b>🚪 '+t("মেস ছেড়ে গেছে","Left the mess")+'</b><div class="mu">'+t("চূড়ান্ত হিসাব (এই মাস): বাজার করেছে ৳","Final account (this month): spent ৳")+money(spent)+t(", ভাগ ৳",", share ৳")+money(sh)+' — <b class="'+(b>=0?"pos":"neg")+'">'+(b>=0?t("পাবে ৳","Gets ৳"):t("দেবে ৳","Owes ৳"))+money(Math.abs(b))+'</b><br>'+t("তারিখ পর্যন্ত ভাগ হবে, ওই দিনসহ। হিসাব মুছবে না।","Share counts until that date, inclusive. Nothing is deleted.")+'</div><label>'+t("বের হওয়ার তারিখ","Leave date")+'</label><input type="date" id="lv'+i+'" value="'+(sp.t||today())+'" onchange="syncEnd('+i+',this.value)"><button class="b" style="background:var(--r)" onclick="leaveMember('+i+')">'+(leaveCf===i?t("নিশ্চিত? হিসাব close করো","Sure? Close account"):"🚪 "+t("মেস ছেড়ে গেছে","Left the mess"))+'</button></div>'}
+// হোম
+var PLUS=false,pastOpen=false;
+function vHome(){var r=calc(curM()),h=noticeCard()+turnCard();
+var my=ME?pastBal(ME):null;
+h+='<div class="g2"><div class="st"><span style="font-size:13px">'+t("মোট বাজার","Total bazar")+'</span><b>৳'+money(r.tot)+'</b></div><div class="st o"><span style="font-size:13px">'+t("মাথাপিছু","Per head")+'</span><b>৳'+money(r.full)+'</b></div></div>';
+if(my)h+='<div class="c"><b>'+(my.owe+my.bo>0.005?'<span class="neg">'+t("আপনার বাকি ৳","You owe ৳")+money(my.owe+my.bo)+'</span>':my.get>0.005?'<span class="pos">'+t("আপনি পাবেন ৳","You get ৳")+money(my.get)+'</span>':'<span class="pos">✓ '+t("আপনার কোনো বাকি নেই","No dues")+'</span>')+'</b></div>';
+var dues=S.members.map(function(n){return{n:n,b:pastBal(n)}}).filter(function(x){return x.b.owe+x.b.bo>0.005});
+h+='<div class="c"><b>💸 '+t("বাকি আছে","Dues")+'</b>'+(dues.length?dues.map(function(x){return '<div class="r"><div>'+av(x.n)+esc(x.n)+'</div><b class="neg">৳'+money(x.b.owe+x.b.bo)+'</b></div>'}).join(""):'<div class="mu" style="margin-top:6px">✓ '+t("কারো বাকি নেই","Nobody owes")+'</div>')+'</div>';
+var last=S.entries.slice().sort(function(a,b){return a.d<b.d?1:-1}).slice(0,3);
+h+='<div class="c"><b>🛒 '+t("সাম্প্রতিক বাজার","Recent bazar")+'</b>'+(last.length?last.map(function(e){return '<div class="r"><div>'+av(e.w)+esc(e.w)+'<div class="mu">'+dm(e.d)+' · '+esc(e.n||cl(e.c))+'</div></div><b>৳'+money(e.a)+'</b></div>'}).join(""):'<div class="mu" style="margin-top:6px">'+t("এখনো বাজার যোগ হয়নি","No bazar yet")+'</div>')+'</div>';
+return h}
+function render(){
+month=curM();if(tab==="past")tab="sum";if(!MASTER&&tab==="mem")tab="home";
+var T=[["home","🏠",t("হোম","Home")],["add","🛒",t("বাজার","Bazar")],["plus","＋",""],["pay","💸",t("পরিশোধ","Payments")],["mem","👥",t("সদস্য","Members")]];
+if(!MASTER)T[4]=["sum","📊",t("হিসাব","Summary")];
+var v=tab==="home"?vHome():tab==="add"?vAdd():tab==="sum"?vSum():tab==="pay"?vPay():tab==="mem"?vMem():tab==="profile"?vProf():vHome();
+var r=calc(month),nm=ME||S.mm||U||"?",dl=duesLine();
+var hero=tab==="add"?'<div class="ring"><div class="mu">'+t("এই মাসের মোট বাজার","Total bazar this month")+'</div><div class="amt">৳'+money(r.tot)+'</div>'+(dl?'<div style="font-size:12px;color:var(--r);font-weight:700;margin-top:4px;line-height:1.3;padding:0 10px">'+dl+'</div>':'')+'</div>':"";
+var bn=OFF?'<div class="c off">📴 '+t("অফলাইন, শেষ আপডেট: ","Offline, last updated: ")+esc(new Date(+ls("ct")).toLocaleString())+' <button class="x" style="color:#2d2400;text-decoration:underline" onclick="goOnline()">'+t("আবার চেষ্টা","Retry")+'</button></div>':"";
+var myDue=ME?(function(){var b=pastBal(ME);return b.owe+b.bo})():0;
+var h='<div class="hd'+(tab==="add"?"":" s")+'"><div class="top"><span style="display:flex;align-items:center"><button class="ib" style="margin:0 10px 0 0;border-radius:50%;width:38px;height:38px;padding:0;font-weight:800;font-size:16px'+(tab==="profile"?";background:#fff;color:var(--p)":"")+'" onclick="togProf()">'+esc(nm.charAt(0).toUpperCase())+'</button>'+t("মেস হিসাব","Mess Hisab")+(ROLE==="viewer"?" 👀":"")+'</span><span><button class="ib" style="font-size:18px" onclick="tab=\'pay\';render()">🔔'+(myDue>0.005?'<span class="bdg">'+t("বাকি","due")+'</span>':'')+'</button><button class="ib" style="font-size:18px" onclick="togSet()">⚙️</button></span></div><div style="font-size:17px;font-weight:700;margin-top:10px">'+greet()+'</div><div style="opacity:.95;font-size:13px;margin-top:6px;line-height:1.6"><div>'+ICC+' '+dshort()+'</div><div>'+ICK+' <span id="clk">'+tline()+'</span> · '+tzL()+'</div></div>'+hero+'</div>';
+h+='<div class="bd'+(tab==="add"?" h":"")+'">'+bn+v+'<div class="ft">Developed by Jobayer Mia</div></div>';
+if(PLUS)h+='<div style="position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:30" onclick="PLUS=false;render()"><div style="position:absolute;left:16px;right:16px;bottom:110px;max-width:528px;margin:auto;background:var(--cd);border-radius:20px;padding:14px" onclick="event.stopPropagation()"><b>➕ '+t("কী যোগ করবে?","Add what?")+'</b><button class="b" onclick="PLUS=false;tab=\'add\';render()">🛒 '+t("বাজার যোগ","Add bazar")+'</button><button class="b s" onclick="PLUS=false;tab=\'pay\';bOpen=true;render()">🧾 '+t("বিল যোগ","Add bill")+'</button><button class="b s" onclick="PLUS=false;tab=\'pay\';render()">💸 '+t("পরিশোধ","Payment")+'</button><button class="b s" onclick="PLUS=false;tab=\'add\';nOpen=true;render()">📢 '+t("নোটিশ","Notice")+'</button></div></div>';
+h+='<div class="nv">'+T.map(function(x){if(x[0]==="plus")return '<button class="plusb" onclick="PLUS=true;render()">＋</button>';return '<button class="'+(tab===x[0]?"on":"")+'" onclick="tab=\''+x[0]+'\';msg=\'\';pastSel=\'\';render()"><span>'+x[1]+'</span>'+x[2]+'</button>'}).join("")+'</div>';
+$("ap").innerHTML=(CUR==="৳"?h:h.split("৳").join(CUR))+(SET?setSheet():"")}
+// হিসাব ট্যাবে বিগত মাস + গোল chart
+var _vSum=vSum;vSum=function(){var h=_vSum();
+var tot=0,g={};S.entries.forEach(function(e){if(e.d.slice(0,7)===curM()){var k=e.c||"🛒";g[k]=(g[k]||0)+e.a;tot+=e.a}});
+if(tot>0){var cols=["#6c5ce7","#e84393","#00a383","#0984e3","#e17055","#f39c12","#00b894","#636e72"],acc=0,parts=[],leg=[];
+Object.keys(g).sort(function(a,b){return g[b]-g[a]}).forEach(function(k,i){var p=g[k]/tot*100;parts.push(cols[i%8]+" "+acc+"% "+(acc+p)+"%");acc+=p;leg.push('<div class="r"><div><span style="color:'+cols[i%8]+'">●</span> '+k+' '+esc(cl(k))+'</div><b>৳'+money(g[k])+'</b></div>')});
+h+='<div class="c"><b>🥧 '+t("ক্যাটাগরি অনুযায়ী খরচ","Spending by category")+'</b><div style="width:170px;height:170px;border-radius:50%;margin:14px auto;background:conic-gradient('+parts.join(",")+')"></div>'+leg.join("")+'</div>'}
+h+='<div class="c"><button class="b s" style="margin-top:0" onclick="pastOpen=!pastOpen;render()">🗓️ '+t("বিগত মাস","Past months")+' '+(pastOpen?"▲":"▼")+'</button>'+(pastOpen?vPast():"")+'</div>';
+return h};
+// সদস্য তালিকায় avatar + শেষ বাজার + ধূসর
+var _vMem2=vMem;vMem=function(){var h=_vMem2();
+S.members.forEach(function(n){var left=S.span[n]&&S.span[n].t&&S.span[n].t<=today();
+h=h.replace('<b>'+esc(n)+'</b>','<span class="'+(left?"grey":"")+'">'+av(n)+'<b>'+esc(n)+'</b>'+(left?' <span class="mu">🚪 '+t("চলে গেছেন","Left")+'</span>':'')+'<div class="mu" style="margin-left:42px">'+lastBazar(n)+'</div></span>')});
+return h+notifyCard()};
+// বাজার search
+var _vAdd2=vAdd;vAdd=function(){return '<div class="c" style="padding:10px"><input placeholder="🔎 '+t("বাজার খুঁজো (নাম/আইটেম)","Search bazar")+'" oninput="filterBazar(this.value)"></div>'+_vAdd2()};
+function filterBazar(q){q=(q||"").toLowerCase();document.querySelectorAll(".bd .r").forEach(function(el){el.style.display=!q||el.textContent.toLowerCase().indexOf(q)>-1?"":"none"})}
+// নোটিফিকেশন সেটিং + কাস্টম পাঠানো
+function notifyCard(){if(!MASTER)return"";
+var p={};try{p=JSON.parse(ls("nprefs")||"{}")}catch(e){}
+function ck(k,label){return '<label style="display:flex;align-items:center;gap:8px"><input type="checkbox" style="width:auto" '+(p[k]!==false?"checked":"")+' onchange="setNPref(\''+k+'\',this.checked)"> '+label+'</label>'}
+return '<div class="c"><b>🔔 '+t("নোটিফিকেশন","Notifications")+'</b><div class="mu">'+t("বিল যোগ হলে সন্ধ্যা ৭টায়, বাকি মাসের ১ তারিখে, পালার দিন সকালে যাবে।","Bills at 7 PM, dues on the 1st, turn reminder in the morning.")+'</div>'
++ck("bill",t("বিল (কারেন্ট/পানি/ওয়াইফাই)","Bills"))+ck("due",t("বাকি","Dues"))+ck("turn",t("বাজার পালা","Bazar turn"))+ck("custom",t("কাস্টম বার্তা","Custom messages"))
++'<label>'+t("কাস্টম নোটিফিকেশন লিখো","Write custom notification")+'</label><textarea id="cn" placeholder="'+t("সবার ফোনে যাবে","Goes to all phones")+'"></textarea><button class="b" onclick="sendCustom()">🔔 '+t("সবাইকে পাঠাও","Send to all")+'</button><div class="mu" style="margin-top:6px">'+t("পাঠানোর ব্যবস্থা সার্ভারে চালু হলে কাজ করবে।","Works once sending is enabled on the server.")+'</div></div>'}
+function setNPref(k,v){var p={};try{p=JSON.parse(ls("nprefs")||"{}")}catch(e){}p[k]=v;ls("nprefs",JSON.stringify(p))}
+async function sendCustom(){var v=$("cn").value.trim();if(!v){toast(t("আগে লিখো।","Write first."));return}
+try{var r=await call("notify",null,{title:"Mess Hisab",body:v});toast(r&&r.ok?t("পাঠানো হয়েছে ✓","Sent ✓"):t("সার্ভারে নোটিফিকেশন এখনো চালু হয়নি।","Notifications not enabled on server yet."))}catch(e){toast(t("সার্ভারে নোটিফিকেশন এখনো চালু হয়নি।","Notifications not enabled on server yet."))}}
+// ফোনের notification token (APK-তে)
+(function(){try{var P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.PushNotifications;if(!P)return;
+P.requestPermissions().then(function(r){if(r.receive==="granted")P.register()});
+P.addListener("registration",function(tk){call("savetoken",null,{token:tk.value}).catch(function(){})})}catch(e){}})();
 //---------- start ----------
 (async function(){
 setTheme(ls("t")||(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"d":"l"));

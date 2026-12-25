@@ -1,4 +1,4 @@
-var C = "mess-v1";
+var C = "mess-v2";
 self.addEventListener("install", function (e) {
   e.waitUntil(caches.open(C).then(function (c) { return c.addAll(["./", "./index.html"]); }));
   self.skipWaiting();
