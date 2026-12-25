@@ -633,7 +633,7 @@ function addBill(){var a=parseFloat(BF.a);if(!BF.n.trim()||!(a>0)||!BF.p.length)
 var b={id:Date.now(),n:BF.n.trim(),m:BF.m,a:a,p:BF.p.slice(),d:today()};BF={n:"",m:BF.m,a:"",p:null};
 mut(function(){S.bills=S.bills||[];S.bills.push(b)})}
 function delBill(id){if(cf!=="b"+id){cf="b"+id;return render()}cf=null;mut(function(){S.bills=(S.bills||[]).filter(function(b){return b.id!==id});S.pays=S.pays.filter(function(x){return x.k!==id})})}
-function dueCards(){var h='<div class="c"><b>'+t("বাকি আছে","Dues")+'</b><div class="mu">'+t("শুধু আগের মাসের হিসাব। নামে চাপলে বিস্তারিত।","Past months only. Tap a name for details.")+'</div>',any=false;
+function dueCards(){var h='<div class="c"><b>'+t("বাকি আছে","Dues")+'</b><div class="mu">'+t("আগের মাস + মেস ছেড়ে যাওয়া সদস্যের চলতি মাস। নামে চাপলে বিস্তারিত।","Past months, plus current month for members who left. Tap a name for details.")+'</div>',any=false;
 S.members.forEach(function(m,i){var b=pastBal(m);if(b.owe+b.bo<=0.005)return;any=true;var o=openP===m;
 h+='<div class="mb"><div class="r" style="cursor:pointer;padding:2px 0" onclick="togP('+i+')"><div><b>'+esc(m)+'</b></div><div class="neg">৳'+money(b.owe+b.bo)+' '+(o?"▲":"▼")+'</div></div>';
 if(o){if(b.owe>0.005)h+='<div class="r"><div>🍽️ '+t("মেস বিল","Mess bill")+'</div><div class="neg">৳'+money(b.owe)+'</div></div>';
@@ -743,6 +743,7 @@ if(r.part)h+='<div class="mu" style="margin-top:10px">'+t("প্রতিদি
 return h+'</div>'}
 function pastBal(n){var cur=curM(),ms={};
 S.entries.forEach(function(x){var m=x.d.slice(0,7);if(m<cur)ms[m]=1});
+var _lt=S.span[n]&&S.span[n].t;if(_lt&&_lt<today()&&_lt.slice(0,7)===cur)ms[cur]=1;
 var L=Object.keys(ms).sort().map(function(m){var r=calc(m);return{m:m,a:eats(n)?Math.round(((r.sp[n]||0)-(r.share[n]||0))*100)/100:0}});
 var pin=0,pout=0;
 S.pays.forEach(function(x){if(x.k&&x.k!=="mess")return;if(x.f===n)pin+=x.a;if(x.t===n)pin-=x.a});
