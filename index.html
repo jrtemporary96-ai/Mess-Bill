@@ -900,7 +900,7 @@ try{var r=await call("notify",null,{title:"Mess Hisab",body:v});toast(r&&r.ok?t(
 // ফোনের notification token (APK-তে)
 (function(){try{var P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.PushNotifications;if(!P)return;
 P.requestPermissions().then(function(r){if(r.receive==="granted")P.register()});
-P.addListener("registration",function(tk){call("savetoken",null,{token:tk.value}).catch(function(){})})}catch(e){}})();
+P.addListener("registration",function(tk){call("savetoken",null,{token:tk.value,lang:lang}).catch(function(){})})}catch(e){}})();
 
 // username + PIN bodlano (settings/profile theke)
 var _vProf=vProf;vProf=function(){return _vProf()+'<div class="c"><b>🔐 '+t("ইউজারনেম ও পিন বদলাও","Change username & PIN")+'</b><div class="mu">'+t("এখনকার ইউজারনেম: ","Current username: ")+esc(U)+'</div><label>'+t("নতুন ইউজারনেম (না বদলালে খালি রাখো)","New username (leave empty to keep)")+'</label><input id="nu" autocapitalize="off"><label>'+t("এখনকার পিন","Current PIN")+'</label><input id="op" type="password" inputmode="numeric"><label>'+t("নতুন পিন (কমপক্ষে ৪ সংখ্যা)","New PIN (min 4 digits)")+'</label><input id="np" type="password" inputmode="numeric"><label>'+t("নতুন পিন আবার","New PIN again")+'</label><input id="np2" type="password" inputmode="numeric"><button class="b" onclick="changeCred()">'+t("বদলে দাও","Change")+'</button><div class="mu" style="margin-top:6px">'+t("বদলালে নতুন ইউজারনেম/পিন দিয়ে আবার লগইন করতে হবে।","After changing, log in again with the new username/PIN.")+'</div></div>'};
@@ -912,6 +912,15 @@ if(!nu&&!np){toast(t("কিছুই বদলাওনি।","Nothing to chan
 try{var r=await call("changecred",null,{nu:nu||U,np:np||P});
 if(r&&r.ok){toast(t("বদলে গেছে ✓ আবার লগইন করো","Changed ✓ Log in again"));setTimeout(function(){ls("u",null);ls("p",null);location.reload()},1200)}
 else toast(t("সার্ভারে এখনো চালু হয়নি, পরে হবে।","Not enabled on server yet."))}catch(e){toast(t("সার্ভারে এখনো চালু হয়নি, পরে হবে।","Not enabled on server yet."))}}
+
+// app update check
+var APP_VER=21,UPD=null;
+function checkUpdate(manual){fetch("version.json?t="+Date.now()).then(function(r){return r.json()}).then(function(j){
+if(j.version>APP_VER){UPD=j;if(manual)toast(t("নতুন আপডেট আছে!","Update available!"));render()}
+else if(manual)toast(t("আপনার অ্যাপ আপডেট আছে ✓","App is up to date ✓"))}).catch(function(){if(manual)toast(t("চেক করা যায়নি।","Check failed."))})}
+setTimeout(function(){checkUpdate(false)},3000);
+var _vProf2=vProf;vProf=function(){return _vProf2()+'<div class="c"><b>🔄 '+t("অ্যাপ আপডেট","App update")+'</b><div class="mu">'+t("এখনকার সংস্করণ: ","Current version: ")+APP_VER+(UPD?' · <b class="neg">'+t("নতুন সংস্করণ ","New version ")+UPD.version+' '+t("এসেছে","available")+'</b>':'')+'</div>'+(UPD?'<a href="'+UPD.url+'"><button class="b">⬇️ '+t("আপডেট ডাউনলোড করো","Download update")+'</button></a>':'')+'<button class="b s" onclick="checkUpdate(true)">'+t("আপডেট চেক করো","Check for update")+'</button></div>'};
+var _vHome=vHome;vHome=function(){return (UPD?'<div class="c" style="background:linear-gradient(135deg,#00b894,#0984e3);color:#fff"><b>🔄 '+t("নতুন আপডেট এসেছে!","New update available!")+'</b><div style="margin-top:4px">'+t("সংস্করণ ","Version ")+UPD.version+'</div><a href="'+UPD.url+'"><button class="b" style="background:#fff;color:#0984e3">⬇️ '+t("আপডেট করুন","Update now")+'</button></a></div>':'')+_vHome()};
 //---------- start ----------
 (async function(){
 setTheme(ls("t")||(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"d":"l"));
