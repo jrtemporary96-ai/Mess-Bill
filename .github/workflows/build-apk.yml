@@ -21,15 +21,12 @@ jobs:
         run: |
           mkdir -p www
           cp index.html www/
-          cp sw.js www/ 2>/dev/null || true
-          cp manifest.json www/ 2>/dev/null || true
-          cp icon-192.png icon-512.png www/ 2>/dev/null || true
+          cp sw.js manifest.json icon-192.png icon-512.png www/ 2>/dev/null || true
       - name: Install Capacitor
         run: |
           npm init -y
-          npm install @capacitor/core @capacitor/android
+          npm install @capacitor/core @capacitor/android @capacitor/push-notifications
           npm install -D @capacitor/cli
-          npm install @capacitor/push-notifications
           npx cap init "Mess Bill" com.jobayer.messbill --web-dir www
           cat > capacitor.config.json <<'JSON'
           {"appId":"com.jobayer.messbill","appName":"Mess Bill","webDir":"www","server":{"url":"https://jrtemporary96-ai.github.io/Mess-Bill/","cleartext":false}}
@@ -37,14 +34,10 @@ jobs:
           rm -f capacitor.config.ts
           npx cap add android
           cp google-services.json android/app/google-services.json
-          sed -i 's#<application#<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application#' android/app/src/main/AndroidManifest.xml
+          if ! grep -q POST_NOTIFICATIONS android/app/src/main/AndroidManifest.xml; then
+            sed -i 's#<application#<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application#' android/app/src/main/AndroidManifest.xml
+          fi
           npx cap sync android
-      - name: Firebase push plugin
-        run: |
-          npm install @capacitor/push-notifications
-          cp google-services.json android/app/google-services.json
-          npx cap sync android
-          sed -i 's#<application#<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application#' android/app/src/main/AndroidManifest.xml
       - name: Set app icon
         run: |
           pip install --quiet pillow
@@ -59,16 +52,14 @@ jobs:
               for name in ('ic_launcher.png','ic_launcher_round.png','ic_launcher_foreground.png'):
                   im.resize((s,s), Image.LANCZOS).save(os.path.join(folder,name))
           PY
-      - name: Use fixed signing key
-        env:
-          KS: ${{ secrets.ANDROID_DEBUG_KS }}
-        run: |
-          mkdir -p ~/.android
-          if [ -n "$KS" ]; then echo "$KS" | base64 -d > ~/.android/debug.keystore; fi
-            - name: Signing key
+      - name: Signing key
         env:
           KS_PASS: ${{ secrets.KS_PASS }}
         run: |
+          if [ -z "$KS_PASS" ]; then
+            echo "::warning::KS_PASS secret is not set. Building unsigned-by-release-key debug APK; signature may change between builds."
+            exit 0
+          fi
           if [ -f release.keystore.enc ]; then
             openssl enc -d -aes-256-cbc -pbkdf2 -pass env:KS_PASS -in release.keystore.enc -out release.keystore
           else
@@ -89,38 +80,12 @@ jobs:
         env:
           KS_PASS: ${{ secrets.KS_PASS }}
         run: |
-          APKS=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1)
-          $APKS sign --ks release.keystore --ks-key-alias mess --ks-pass env:KS_PASS --key-pass env:KS_PASS --out Mess-Bill.apk android/app/build/outputs/apk/debug/app-debug.apk
-      - name: Upload APK
-        uses: actions/upload-artifact@v4
-        with:
-          name: Mess-Bill-APK
-          path: Mess-Bill.apk      - name: Signing key
-        env:
-          KS_PASS: ${{ secrets.KS_PASS }}
-        run: |
-          if [ -f release.keystore.enc ]; then
-            openssl enc -d -aes-256-cbc -pbkdf2 -pass env:KS_PASS -in release.keystore.enc -out release.keystore
+          if [ -n "$KS_PASS" ] && [ -f release.keystore ]; then
+            APKS=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1)
+            $APKS sign --ks release.keystore --ks-key-alias mess --ks-pass env:KS_PASS --key-pass env:KS_PASS --out Mess-Bill.apk android/app/build/outputs/apk/debug/app-debug.apk
           else
-            keytool -genkeypair -keystore release.keystore -alias mess -keyalg RSA -keysize 2048 -validity 36500 -storepass "$KS_PASS" -keypass "$KS_PASS" -dname "CN=Mess Bill"
-            openssl enc -aes-256-cbc -pbkdf2 -salt -pass env:KS_PASS -in release.keystore -out release.keystore.enc
-            git config user.name "build-bot"
-            git config user.email "bot@users.noreply.github.com"
-            git add release.keystore.enc
-            git commit -m "Add signing key"
-            git push origin HEAD:main
+            cp android/app/build/outputs/apk/debug/app-debug.apk Mess-Bill.apk
           fi
-      - name: Build APK
-        run: |
-          cd android
-          chmod +x gradlew
-          ./gradlew assembleDebug
-      - name: Sign APK
-        env:
-          KS_PASS: ${{ secrets.KS_PASS }}
-        run: |
-          APKS=$(ls $ANDROID_HOME/build-tools/*/apksigner | sort -V | tail -1)
-          $APKS sign --ks release.keystore --ks-key-alias mess --ks-pass env:KS_PASS --key-pass env:KS_PASS --out Mess-Bill.apk android/app/build/outputs/apk/debug/app-debug.apk
       - name: Upload APK
         uses: actions/upload-artifact@v4
         with:
