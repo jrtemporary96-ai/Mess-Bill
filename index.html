@@ -893,14 +893,17 @@ var p={};try{p=JSON.parse(ls("nprefs")||"{}")}catch(e){}
 function ck(k,label){return '<label style="display:flex;align-items:center;gap:8px"><input type="checkbox" style="width:auto" '+(p[k]!==false?"checked":"")+' onchange="setNPref(\''+k+'\',this.checked)"> '+label+'</label>'}
 return '<div class="c"><b>🔔 '+t("নোটিফিকেশন","Notifications")+'</b><div class="mu">'+t("বিল যোগ হলে সন্ধ্যা ৭টায়, বাকি মাসের ১ তারিখে, পালার দিন সকালে যাবে।","Bills at 7 PM, dues on the 1st, turn reminder in the morning.")+'</div>'
 +ck("bill",t("বিল (কারেন্ট/পানি/ওয়াইফাই)","Bills"))+ck("due",t("বাকি","Dues"))+ck("turn",t("বাজার পালা","Bazar turn"))+ck("custom",t("কাস্টম বার্তা","Custom messages"))
-+'<label>'+t("কাস্টম নোটিফিকেশন লিখো","Write custom notification")+'</label><textarea id="cn" placeholder="'+t("সবার ফোনে যাবে","Goes to all phones")+'"></textarea><button class="b" onclick="sendCustom()">🔔 '+t("সবাইকে পাঠাও","Send to all")+'</button><div class="mu" style="margin-top:6px">'+t("পাঠানোর ব্যবস্থা সার্ভারে চালু হলে কাজ করবে।","Works once sending is enabled on the server.")+'</div></div>'}
++'<label>'+t("কাস্টম নোটিফিকেশন লিখো","Write custom notification")+'</label><textarea id="cn" placeholder="'+t("সবার ফোনে যাবে","Goes to all phones")+'"></textarea><button class="b" onclick="sendCustom()">🔔 '+t("সবাইকে পাঠাও","Send to all")+'</button><div class="mu" style="margin-top:6px">'+t("যাদের ফোনে নতুন অ্যাপ install করে login করা আছে, তাদের কাছে যাবে।","Goes to phones with the new app installed and logged in.")+'</div></div>'}
 function setNPref(k,v){var p={};try{p=JSON.parse(ls("nprefs")||"{}")}catch(e){}p[k]=v;ls("nprefs",JSON.stringify(p))}
 async function sendCustom(){var v=$("cn").value.trim();if(!v){toast(t("আগে লিখো।","Write first."));return}
 try{var r=await call("notify",null,{title:"Mess Hisab",body:v});toast(r&&r.ok?t("পাঠানো হয়েছে ✓","Sent ✓"):t("সার্ভারে নোটিফিকেশন এখনো চালু হয়নি।","Notifications not enabled on server yet."))}catch(e){toast(t("সার্ভারে নোটিফিকেশন এখনো চালু হয়নি।","Notifications not enabled on server yet."))}}
 // ফোনের notification token (APK-তে)
 (function(){try{var P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.PushNotifications;if(!P)return;
 P.requestPermissions().then(function(r){if(r.receive==="granted")P.register()});
-P.addListener("registration",function(tk){call("savetoken",null,{token:tk.value,lang:lang}).catch(function(){})})}catch(e){}})();
+P.addListener("registration",function(tk){window._tk=tk.value;saveTk()});
+P.addListener("registrationError",function(e){})}catch(e){}})();
+function saveTk(){if(window._tk&&U&&P)call("savetoken",null,{token:window._tk,lang:lang}).catch(function(){})}
+setInterval(saveTk,15000);
 
 // username + PIN bodlano (settings/profile theke)
 var _vProf=vProf;vProf=function(){return _vProf()+'<div class="c"><b>🔐 '+t("ইউজারনেম ও পিন বদলাও","Change username & PIN")+'</b><div class="mu">'+t("এখনকার ইউজারনেম: ","Current username: ")+esc(U)+'</div><label>'+t("নতুন ইউজারনেম (না বদলালে খালি রাখো)","New username (leave empty to keep)")+'</label><input id="nu" autocapitalize="off"><label>'+t("এখনকার পিন","Current PIN")+'</label><input id="op" type="password" inputmode="numeric"><label>'+t("নতুন পিন (কমপক্ষে ৪ সংখ্যা)","New PIN (min 4 digits)")+'</label><input id="np" type="password" inputmode="numeric"><label>'+t("নতুন পিন আবার","New PIN again")+'</label><input id="np2" type="password" inputmode="numeric"><button class="b" onclick="changeCred()">'+t("বদলে দাও","Change")+'</button><div class="mu" style="margin-top:6px">'+t("বদলালে নতুন ইউজারনেম/পিন দিয়ে আবার লগইন করতে হবে।","After changing, log in again with the new username/PIN.")+'</div></div>'};
