@@ -921,6 +921,9 @@ else if(manual)toast(t("আপনার অ্যাপ আপডেট আছ�
 setTimeout(function(){checkUpdate(false)},3000);
 var _vProf2=vProf;vProf=function(){return _vProf2()+'<div class="c"><b>🔄 '+t("অ্যাপ আপডেট","App update")+'</b><div class="mu">'+t("এখনকার সংস্করণ: ","Current version: ")+APP_VER+(UPD?' · <b class="neg">'+t("নতুন সংস্করণ ","New version ")+UPD.version+' '+t("এসেছে","available")+'</b>':'')+'</div>'+(UPD?'<a href="'+UPD.url+'"><button class="b">⬇️ '+t("আপডেট ডাউনলোড করো","Download update")+'</button></a>':'')+'<button class="b s" onclick="checkUpdate(true)">'+t("আপডেট চেক করো","Check for update")+'</button></div>'};
 var _vHome=vHome;vHome=function(){return (UPD?'<div class="c" style="background:linear-gradient(135deg,#00b894,#0984e3);color:#fff"><b>🔄 '+t("নতুন আপডেট এসেছে!","New update available!")+'</b><div style="margin-top:4px">'+t("সংস্করণ ","Version ")+UPD.version+'</div><a href="'+UPD.url+'"><button class="b" style="background:#fff;color:#0984e3">⬇️ '+t("আপডেট করুন","Update now")+'</button></a></div>':'')+_vHome()};
+
+// summary access from home
+var _vHome2=vHome;vHome=function(){return _vHome2()+'<div class="c"><button class="b" style="margin-top:0" onclick="tab=\'sum\';render()">📊 '+t("হিসাব ও বিগত মাস","Summary & past months")+'</button></div>'};
 //---------- start ----------
 (async function(){
 setTheme(ls("t")||(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"d":"l"));
