@@ -572,7 +572,7 @@ h+='<div class="c"><button class="b s" style="margin-top:0" onclick="mOpen=!mOpe
 if(mOpen){h+='<div class="mu" style="margin-top:8px">'+t("নামে চাপলে বদলানো যাবে। “মেসে খায়” মাসের শুরুতে বদলাও, নইলে আগের মাসের হিসাবও বদলে যাবে। চলে গেলে “বাদ” না দিয়ে শেষ তারিখ দাও।","Tap a name to edit. Change “Eats in mess” at the start of a month. If someone leaves, set an end date instead of Remove.")+'</div>';
 S.members.forEach(function(m,i){var s=S.span[m]||{},o=openM===i,sub=(eats(m)?"":"🧾 "+t("শুধু বিল","Bills only"))+(s.f?(eats(m)?"":" · ")+t("যোগ: ","Joined: ")+dm(s.f):"")+(s.t?" · "+t("শেষ: ","Left: ")+dm(s.t):"");
 h+='<div class="mb"><div class="r" style="cursor:pointer;padding:2px 0" onclick="togM('+i+')"><div><b>'+esc(m)+'</b>'+(sub?'<div class="mu">'+sub+'</div>':'')+'</div><span class="mu">'+(o?"▲":"▼")+'</span></div>';
-if(o)h+='<div style="margin-top:8px"><label>'+t("নাম","Name")+'</label><input value="'+esc(m)+'" onchange="ren('+i+',this.value)"><label style="display:flex;align-items:center;gap:8px;margin-top:12px"><input type="checkbox" style="width:auto" '+(eats(m)?"checked":"")+' onchange="setEat('+i+',this.checked)"> 🍽️ '+t("মেসে খায়","Eats in mess")+'</label><div class="g2"><div><label>'+t("শুরুর তারিখ","Joined")+'</label><input type="date" value="'+(s.f||"")+'" onchange="setS('+i+',\'f\',this.value)"></div><div><label>'+t("শেষ তারিখ","Left")+'</label><input type="date" value="'+(s.t||"")+'" onchange="setS('+i+',\'t\',this.value)"></div></div><button class="b s" onclick="rm('+i+')">'+t("বাদ দাও","Remove")+'</button></div>';
+if(o)h+='<div style="margin-top:8px"><label>'+t("নাম","Name")+'</label><input value="'+esc(m)+'" onchange="ren('+i+',this.value)"><label style="display:flex;align-items:center;gap:8px;margin-top:12px"><input type="checkbox" style="width:auto" '+(eats(m)?"checked":"")+' onchange="setEat('+i+',this.checked)"> 🍽️ '+t("মেসে খায়","Eats in mess")+'</label><div class="g2"><div><label>'+t("শুরুর তারিখ","Joined")+'</label><input type="date" value="'+(s.f||"")+'" onchange="setS('+i+',\'f\',this.value)"></div><div><label>'+t("শেষ তারিখ","Left")+'</label><input type="date" value="'+(s.t||"")+'" onchange="setS('+i+',\'t\',this.value)"></div></div>'+leaveBlock(i)+'<button class="b s" onclick="rm('+i+')">'+t("বাদ দাও","Remove")+'</button></div>';
 h+='</div>'})}
 return h+'</div>'+usersBlock()}
 function setEat(i,v){mut(function(){S.noeat=S.noeat||{};var n=S.members[i];if(v)delete S.noeat[n];else S.noeat[n]=true})}
@@ -778,7 +778,17 @@ h+='<div class="mu" style="margin-top:8px">'+t("এই মাসে এখন �
 h+='<button class="b" style="background:var(--r)" onclick="closeMember()">'+(closeCf?t("নিশ্চিত? হিসাব close করো","Sure? Close account"):t("সদস্য বের করো","Remove member"))+'</button>';
 left.forEach(function(n){h+='<div class="r"><div><b>'+esc(n)+'</b><div class="mu">🚪 '+t("বের হয়েছে: ","Left: ")+dm(S.span[n].t)+'</div></div><button class="x" style="color:var(--g)" onclick="reopenMember(\''+esc(n).replace(/'/g,"\\'")+'\')">'+t("ফিরিয়ে আনো","Reopen")+'</button></div>'});
 return h+'</div>'}
-var _vMem=vMem;vMem=function(){return _vMem().replace('</div><div class="c"><button class="b s" style="margin-top:0" onclick="mOpen=', '</div>'+closeCard()+'<div class="c"><button class="b s" style="margin-top:0" onclick="mOpen=')};
+
+var leaveCf=-1;
+function leaveMember(i){var n=S.members[i],el=$("lv"+i),d=el?el.value:today(),sp=S.span[n]||{};
+if(!d){toast(t("তারিখ দাও।","Enter a date."));return}
+if(sp.f&&d<sp.f){toast(t("বের হওয়ার তারিখ যোগ দেওয়ার আগের হতে পারে না।","Leave date cannot be before join date."));return}
+if(leaveCf!==i){leaveCf=i;render();return}
+leaveCf=-1;mut(function(){S.span[n]=S.span[n]||{};S.span[n].t=d})}
+function leaveBlock(i){if(!MASTER)return"";var n=S.members[i],sp=S.span[n]||{};
+if(sp.t&&sp.t<today())return '<div class="mu" style="margin-top:10px">🚪 '+t("মেস ছেড়ে গেছে: ","Left mess: ")+dm(sp.t)+t(" — হিসাব আগের মাসসহ সব থাকবে, বাকি থাকলে বাকির খাতায় থাকবে।"," — all history stays; dues stay in the dues list.")+'</div><button class="b s" onclick="reopenMember(\''+esc(n).replace(/'/g,"\\'")+'\')">↩️ '+t("আবার যোগ করো","Rejoin")+'</button>';
+var r=calc(curM()),sh=r.share[n]||0,spent=r.sp[n]||0,b=spent-sh;
+return '<div style="margin-top:12px;border-top:1px solid var(--bd);padding-top:10px"><b>🚪 '+t("মেস ছেড়ে গেছে","Left the mess")+'</b><div class="mu">'+t("চূড়ান্ত হিসাব (এই মাস): বাজার করেছে ৳","Final account (this month): spent ৳")+money(spent)+t(", ভাগ ৳",", share ৳")+money(sh)+' — <b class="'+(b>=0?"pos":"neg")+'">'+(b>=0?t("পাবে ৳","Gets ৳"):t("দেবে ৳","Owes ৳"))+money(Math.abs(b))+'</b><br>'+t("তারিখ পর্যন্ত ভাগ হবে, ওই দিনসহ। হিসাব মুছবে না — আগের মাসের ফাইলেও থাকবে। বাকি থাকলে সেদিন থেকেই বাকির খাতায় যাবে।","Share counts until that date, inclusive. Nothing is deleted — past months keep the record. Dues go to the dues list from that day.")+'</div><label>'+t("বের হওয়ার তারিখ","Leave date")+'</label><input type="date" id="lv'+i+'" value="'+today()+'" onchange="leaveCf=-1"><button class="b" style="background:var(--r)" onclick="leaveMember('+i+')">'+(leaveCf===i?t("নিশ্চিত? হিসাব close করো","Sure? Close account"):"🚪 "+t("মেস ছেড়ে গেছে","Left the mess"))+'</button></div>'}
 //---------- start ----------
 (async function(){
 setTheme(ls("t")||(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"d":"l"));
