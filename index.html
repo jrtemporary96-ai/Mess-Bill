@@ -715,6 +715,69 @@ clearTimeout(ubT);ubT=setTimeout(function(){b.style.display="none"},8000)}
 function del(id){if(cf!==id){cf=id;return render()}cf=null;var old=S.entries.filter(function(e){return e.id===id})[0];
 mut(function(){S.entries=S.entries.filter(function(e){return e.id!==id})}).then(function(){if(old&&!S.entries.some(function(x){return x.id===id}))undoBar(old)})}
 var _vaG=vAdd;vAdd=function(){return noticeCard()+turnCard()+_vaG()};
+
+// ====== ভাগ ঘ: তারিখ ধরে ভাগ + সদস্য বের করা (হিসাব close) ======
+function activeOn(n,d){var s=S.span[n]||{};return eats(n)&&!(s.f&&s.f>d)&&!(s.t&&s.t<d)}
+function calc(m){
+var tot=0,sp={},share={},dy={},D=new Date(+m.slice(0,4),+m.slice(5,7),0).getDate(),m0=m+"-01",m1=m+"-"+("0"+D).slice(-2),notes=[],part=false,cnt=0;
+S.members.filter(eats).forEach(function(n){sp[n]=0;share[n]=0;var s=S.span[n]||{},a=(s.f&&s.f>m0)?s.f:m0,b=(s.t&&s.t<m1)?s.t:m1;
+dy[n]=a>b?0:Math.round((new Date(b)-new Date(a))/864e5)+1;
+if(dy[n]>0){cnt++;if(dy[n]<D){part=true;var q=[];
+if(a>m0)q.push(t(Number(a.slice(8))+" তারিখে যোগ দিয়েছে","joined on day "+Number(a.slice(8))));
+if(b<m1)q.push(t(Number(b.slice(8))+" তারিখে বের হয়েছে","left on day "+Number(b.slice(8))));
+notes.push("<b>"+esc(n)+"</b>: "+q.join(", ")+" → "+t("শুধু ওই সময়ের বাজারের ভাগ","share of bazar in that period only"))}}});
+S.entries.forEach(function(e){if(e.d.slice(0,7)!==m)return;tot+=e.a;sp[e.w]=(sp[e.w]||0)+e.a;
+var L=S.members.filter(function(n){return activeOn(n,e.d)});
+if(!L.length)L=S.members.filter(eats);
+L.forEach(function(n){share[n]=(share[n]||0)+e.a/L.length})});
+var fullMembers=S.members.filter(function(n){return dy[n]===D});
+var full=fullMembers.length?fullMembers.reduce(function(x,n){return x+(share[n]||0)},0)/fullMembers.length:(cnt?tot/cnt:0);
+return{tot:tot,sp:sp,share:share,pm:{},dy:dy,D:D,rate:0,part:part,notes:notes,cnt:cnt||1,full:full}}
+function tableH(r){
+var h='<div class="g2"><div class="st"><span class="mu" style="color:#fff">'+t("মোট বাজার","Total")+'</span><b>৳'+money(r.tot)+'</b></div><div class="st o"><span style="font-size:13px">'+t("পুরো মাসের মাথাপিছু","Per head, full month")+' ('+r.cnt+')</span><b>৳'+money(r.full)+'</b></div></div>';
+h+='<div class="c sc"><table><tr><th>'+t("নাম","Name")+'</th>'+(r.part?'<th>'+t("দিন","Days")+'</th>':'')+'<th>'+t("করেছে","Spent")+'</th><th>'+t("ভাগ","Share")+'</th><th>'+t("হিসাব","Balance")+'</th></tr>';
+Object.keys(r.sp).forEach(function(m){var share=r.share[m]||0,b=r.sp[m]-share;
+h+='<tr><td>'+esc(m)+'</td>'+(r.part?'<td>'+(r.dy[m]||0)+'/'+r.D+'</td>':'')+'<td>৳'+money(r.sp[m])+'</td><td>৳'+money(share)+'</td><td class="'+(b>=0?"pos":"neg")+'">'+(b>=0?t("পাবে ","Gets "):t("দেবে ","Owes "))+'৳'+money(Math.abs(b))+'</td></tr>'});
+h+='</table>';
+if(r.part)h+='<div class="mu" style="margin-top:10px">'+t("প্রতিদিনের বাজার ওই দিন যারা মেসে ছিল, শুধু তাদের মধ্যে ভাগ হয়েছে। মাঝ মাসে যোগ দেওয়া সদস্য আগের বাজারের ভাগ পাবে না।","Each day's bazar is split only among members present that day.")+'<br>'+r.notes.join("<br>")+'</div>';
+return h+'</div>'}
+function pastBal(n){var cur=curM(),ms={};
+S.entries.forEach(function(x){var m=x.d.slice(0,7);if(m<cur)ms[m]=1});
+var L=Object.keys(ms).sort().map(function(m){var r=calc(m);return{m:m,a:eats(n)?Math.round(((r.sp[n]||0)-(r.share[n]||0))*100)/100:0}});
+var pin=0,pout=0;
+S.pays.forEach(function(x){if(x.k&&x.k!=="mess")return;if(x.f===n)pin+=x.a;if(x.t===n)pin-=x.a});
+(S.outs||[]).forEach(function(x){if(x.to===n)pout+=x.a});
+if(pin<0){pout-=pin;pin=0}
+L.forEach(function(x){if(pin>0&&x.a<0){var u=Math.min(pin,-x.a);x.a+=u;pin-=u}});
+L.forEach(function(x){if(pout>0&&x.a>0){var u=Math.min(pout,x.a);x.a-=u;pout-=u}});
+var owe=0,get=0;L.forEach(function(x){if(x.a<-0.005)owe-=x.a;else if(x.a>0.005)get+=x.a});
+var bl=[],bo=0;
+(S.bills||[]).forEach(function(b){if(b.m>=cur||(b.p||[]).indexOf(n)<0)return;var sh=b.a/b.p.length,pd=0;
+S.pays.forEach(function(x){if(x.k===b.id&&x.f===n)pd+=x.a});
+var rem=Math.round((sh-pd)*100)/100;if(rem>0.005){bl.push({id:b.id,n:b.n,m:b.m,rem:rem});bo+=rem}});
+return{list:L.filter(function(x){return Math.abs(x.a)>0.005}),owe:owe,get:get,adv:pin>0?pin:0,bills:bl,bo:bo}}
+function monthCost(n,m){var r=calc(m),ms=eats(n)?(r.share[n]||0):0,bs=0;(S.bills||[]).forEach(function(b){if(b.m===m&&(b.p||[]).indexOf(n)>-1)bs+=b.a/b.p.length});return{ms:ms,bs:bs}}
+function opts(sel){return S.members.filter(function(n){return activeOn(n,today())}).map(function(m,i){return '<option'+(i===sel?" selected":"")+'>'+esc(m)+'</option>'}).join("")}
+// ---------- সদস্য বের করা / হিসাব close ----------
+var closeSel="",closeDate="",closeCf=false;
+function closeMember(){if(!closeSel){toast(t("আগে সদস্য বেছে নাও।","Choose a member first."));return}
+var d=closeDate||today(),s=S.span[closeSel]||{};
+if(s.f&&d<s.f){toast(t("বের হওয়ার তারিখ যোগ দেওয়ার আগের হতে পারে না।","Leave date cannot be before join date."));return}
+if(!closeCf){closeCf=true;render();return}
+closeCf=false;var n=closeSel;closeSel="";
+mut(function(){S.span[n]=S.span[n]||{};S.span[n].t=d})}
+function reopenMember(n){mut(function(){if(S.span[n])delete S.span[n].t})}
+function closeCard(){if(!MASTER)return"";
+var left=S.members.filter(function(n){return S.span[n]&&S.span[n].t&&S.span[n].t<today()});
+var h='<div class="c"><b>🚪 '+t("সদস্য বের করো (হিসাব close)","Remove member (close account)")+'</b><div class="mu">'+t("কেউ মাসের মাঝে বের হয়ে গেলে এখান থেকে বের করো। তার হিসাব বের হওয়ার তারিখ পর্যন্তই হবে, আগের মাসের হিসাব থাকবে।","If someone leaves mid-month, close them here. Their share counts only until the leave date; past months stay.")+'</div>';
+h+='<label>'+t("সদস্য","Member")+'</label><select onchange="closeSel=this.value;closeCf=false;render()"><option value="">—</option>'+S.members.filter(function(n){return !(S.span[n]&&S.span[n].t&&S.span[n].t<today())}).map(function(m){return '<option'+(m===closeSel?" selected":"")+'>'+esc(m)+'</option>'}).join("")+'</select>';
+h+='<label>'+t("বের হওয়ার তারিখ","Leave date")+'</label><input type="date" value="'+(closeDate||today())+'" onchange="closeDate=this.value;closeCf=false">';
+if(closeSel){var r=calc(curM()),sh=r.share[closeSel]||0,sp=r.sp[closeSel]||0,b=sp-sh;
+h+='<div class="mu" style="margin-top:8px">'+t("এই মাসে এখন পর্যন্ত: বাজার করেছে ৳","This month so far: spent ৳")+money(sp)+t(", ভাগ ৳",", share ৳")+money(sh)+' — <b class="'+(b>=0?"pos":"neg")+'">'+(b>=0?t("পাবে ৳","Gets ৳"):t("দেবে ৳","Owes ৳"))+money(Math.abs(b))+'</b></div>'}
+h+='<button class="b" style="background:var(--r)" onclick="closeMember()">'+(closeCf?t("নিশ্চিত? হিসাব close করো","Sure? Close account"):t("সদস্য বের করো","Remove member"))+'</button>';
+left.forEach(function(n){h+='<div class="r"><div><b>'+esc(n)+'</b><div class="mu">🚪 '+t("বের হয়েছে: ","Left: ")+dm(S.span[n].t)+'</div></div><button class="x" style="color:var(--g)" onclick="reopenMember(\''+esc(n).replace(/'/g,"\\'")+'\')">'+t("ফিরিয়ে আনো","Reopen")+'</button></div>'});
+return h+'</div>'}
+var _vMem=vMem;vMem=function(){return _vMem().replace('</div><div class="c"><button class="b s" style="margin-top:0" onclick="mOpen=', '</div>'+closeCard()+'<div class="c"><button class="b s" style="margin-top:0" onclick="mOpen=')};
 //---------- start ----------
 (async function(){
 setTheme(ls("t")||(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"d":"l"));
