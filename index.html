@@ -901,6 +901,17 @@ try{var r=await call("notify",null,{title:"Mess Hisab",body:v});toast(r&&r.ok?t(
 (function(){try{var P=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.PushNotifications;if(!P)return;
 P.requestPermissions().then(function(r){if(r.receive==="granted")P.register()});
 P.addListener("registration",function(tk){call("savetoken",null,{token:tk.value}).catch(function(){})})}catch(e){}})();
+
+// username + PIN bodlano (settings/profile theke)
+var _vProf=vProf;vProf=function(){return _vProf()+'<div class="c"><b>🔐 '+t("ইউজারনেম ও পিন বদলাও","Change username & PIN")+'</b><div class="mu">'+t("এখনকার ইউজারনেম: ","Current username: ")+esc(U)+'</div><label>'+t("নতুন ইউজারনেম (না বদলালে খালি রাখো)","New username (leave empty to keep)")+'</label><input id="nu" autocapitalize="off"><label>'+t("এখনকার পিন","Current PIN")+'</label><input id="op" type="password" inputmode="numeric"><label>'+t("নতুন পিন (কমপক্ষে ৪ সংখ্যা)","New PIN (min 4 digits)")+'</label><input id="np" type="password" inputmode="numeric"><label>'+t("নতুন পিন আবার","New PIN again")+'</label><input id="np2" type="password" inputmode="numeric"><button class="b" onclick="changeCred()">'+t("বদলে দাও","Change")+'</button><div class="mu" style="margin-top:6px">'+t("বদলালে নতুন ইউজারনেম/পিন দিয়ে আবার লগইন করতে হবে।","After changing, log in again with the new username/PIN.")+'</div></div>'};
+async function changeCred(){var nu=$("nu").value.trim(),op=$("op").value.trim(),np=$("np").value.trim(),np2=$("np2").value.trim();
+if(op!==P){toast(t("এখনকার পিন ঠিক নেই।","Current PIN is wrong."));return}
+if(np&&np.length<4){toast(t("নতুন পিন কমপক্ষে ৪ সংখ্যা।","New PIN must be 4+ digits."));return}
+if(np!==np2){toast(t("নতুন পিন দুইবার মিলছে না।","New PINs do not match."));return}
+if(!nu&&!np){toast(t("কিছুই বদলাওনি।","Nothing to change."));return}
+try{var r=await call("changecred",null,{nu:nu||U,np:np||P});
+if(r&&r.ok){toast(t("বদলে গেছে ✓ আবার লগইন করো","Changed ✓ Log in again"));setTimeout(function(){ls("u",null);ls("p",null);location.reload()},1200)}
+else toast(t("সার্ভারে এখনো চালু হয়নি, পরে হবে।","Not enabled on server yet."))}catch(e){toast(t("সার্ভারে এখনো চালু হয়নি, পরে হবে।","Not enabled on server yet."))}}
 //---------- start ----------
 (async function(){
 setTheme(ls("t")||(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"d":"l"));
