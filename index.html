@@ -67,7 +67,7 @@ var API = "https://script.google.com/macros/s/AKfycbzhQ1QK1iLAgHm_-Ni0XQ2Ybl2JYu
 // ==================================================
 var CATS = [["🐟","মাছ","Fish"],["🍗","মাংস","Meat"],["🥚","ডিম","Egg"],["🥦","সবজি","Veg"],["🍚","চাল-ডাল","Rice/Dal"],["🧂","তেল-মসলা","Oil/Spice"],["🥛","দুধ-ফল","Milk/Fruit"],["🛒","অন্যান্য","Other"]];
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}return null}
-var S={members:[],entries:[],pays:[],span:{}},U="",P="",tab="add",cat="",cf=null,msg="",OFF=false,pastSel="",lang=ls("l")||"bn",month=new Date().toISOString().slice(0,7);
+var S={members:[],entries:[],pays:[],span:{}},U="",P="",tab="home",cat="",cf=null,msg="",OFF=false,pastSel="",lang=ls("l")||"bn",month=new Date().toISOString().slice(0,7);
 function t(b,e){return lang==="bn"?b:e}
 function $(i){return document.getElementById(i)}
 function esc(s){return String(s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
@@ -538,7 +538,7 @@ L.forEach(function(x){if(pin>0&&x.a<0){var u=Math.min(pin,-x.a);x.a+=u;pin-=u}})
 L.forEach(function(x){if(pout>0&&x.a>0){var u=Math.min(pout,x.a);x.a-=u;pout-=u}});
 var owe=0,get=0;L.forEach(function(x){if(x.a<-0.005)owe-=x.a;else if(x.a>0.005)get+=x.a});
 var bl=[],bo=0;
-(S.bills||[]).forEach(function(b){var _left=S.span[n]&&S.span[n].t&&S.span[n].t<=today();if(b.m>cur||(b.m===cur&&!_left)||(b.p||[]).indexOf(n)<0)return;var sh=b.a/b.p.length,pd=0;
+(S.bills||[]).forEach(function(b){if(b.m>cur||(b.p||[]).indexOf(n)<0)return;var sh=b.a/b.p.length,pd=0;
 S.pays.forEach(function(x){if(x.k===b.id&&x.f===n)pd+=x.a});
 var rem=Math.round((sh-pd)*100)/100;if(rem>0.005){bl.push({id:b.id,n:b.n,m:b.m,rem:rem});bo+=rem}});
 return{list:L.filter(function(x){return Math.abs(x.a)>0.005}),owe:owe,get:get,adv:pin>0?pin:0,bills:bl,bo:bo}}
@@ -754,7 +754,7 @@ L.forEach(function(x){if(pin>0&&x.a<0){var u=Math.min(pin,-x.a);x.a+=u;pin-=u}})
 L.forEach(function(x){if(pout>0&&x.a>0){var u=Math.min(pout,x.a);x.a-=u;pout-=u}});
 var owe=0,get=0;L.forEach(function(x){if(x.a<-0.005)owe-=x.a;else if(x.a>0.005)get+=x.a});
 var bl=[],bo=0;
-(S.bills||[]).forEach(function(b){var _left=S.span[n]&&S.span[n].t&&S.span[n].t<=today();if(b.m>cur||(b.m===cur&&!_left)||(b.p||[]).indexOf(n)<0)return;var sh=b.a/b.p.length,pd=0;
+(S.bills||[]).forEach(function(b){if(b.m>cur||(b.p||[]).indexOf(n)<0)return;var sh=b.a/b.p.length,pd=0;
 S.pays.forEach(function(x){if(x.k===b.id&&x.f===n)pd+=x.a});
 var rem=Math.round((sh-pd)*100)/100;if(rem>0.005){bl.push({id:b.id,n:b.n,m:b.m,rem:rem});bo+=rem}});
 return{list:L.filter(function(x){return Math.abs(x.a)>0.005}),owe:owe,get:get,adv:pin>0?pin:0,bills:bl,bo:bo}}
@@ -834,7 +834,7 @@ L.forEach(function(x){if(pin>0&&x.a<0){var u=Math.min(pin,-x.a);x.a+=u;pin-=u}})
 L.forEach(function(x){if(pout>0&&x.a>0){var u=Math.min(pout,x.a);x.a-=u;pout-=u}});
 var owe=0,get=0;L.forEach(function(x){if(x.a<-0.005)owe-=x.a;else if(x.a>0.005)get+=x.a});
 var bl=[],bo=0;
-(S.bills||[]).forEach(function(b){var _left=S.span[n]&&S.span[n].t&&S.span[n].t<=today();if(b.m>cur||(b.m===cur&&!_left)||(b.p||[]).indexOf(n)<0)return;var sh=b.a/b.p.length,pd=0;
+(S.bills||[]).forEach(function(b){if(b.m>cur||(b.p||[]).indexOf(n)<0)return;var sh=b.a/b.p.length,pd=0;
 S.pays.forEach(function(x){if(x.k===b.id&&x.f===n)pd+=x.a});
 var rem=Math.round((sh-pd)*100)/100;if(rem>0.005){bl.push({id:b.id,n:b.n,m:b.m,rem:rem});bo+=rem}});
 return{list:L.filter(function(x){return Math.abs(x.a)>0.005}),owe:owe,get:get,adv:pin>0?pin:0,bills:bl,bo:bo}}
