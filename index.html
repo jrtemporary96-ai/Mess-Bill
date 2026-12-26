@@ -538,7 +538,7 @@ L.forEach(function(x){if(pin>0&&x.a<0){var u=Math.min(pin,-x.a);x.a+=u;pin-=u}})
 L.forEach(function(x){if(pout>0&&x.a>0){var u=Math.min(pout,x.a);x.a-=u;pout-=u}});
 var owe=0,get=0;L.forEach(function(x){if(x.a<-0.005)owe-=x.a;else if(x.a>0.005)get+=x.a});
 var bl=[],bo=0;
-(S.bills||[]).forEach(function(b){if(b.m>=cur||(b.p||[]).indexOf(n)<0)return;var sh=b.a/b.p.length,pd=0;
+(S.bills||[]).forEach(function(b){var _left=S.span[n]&&S.span[n].t&&S.span[n].t<=today();if(b.m>cur||(b.m===cur&&!_left)||(b.p||[]).indexOf(n)<0)return;var sh=b.a/b.p.length,pd=0;
 S.pays.forEach(function(x){if(x.k===b.id&&x.f===n)pd+=x.a});
 var rem=Math.round((sh-pd)*100)/100;if(rem>0.005){bl.push({id:b.id,n:b.n,m:b.m,rem:rem});bo+=rem}});
 return{list:L.filter(function(x){return Math.abs(x.a)>0.005}),owe:owe,get:get,adv:pin>0?pin:0,bills:bl,bo:bo}}
@@ -754,7 +754,7 @@ L.forEach(function(x){if(pin>0&&x.a<0){var u=Math.min(pin,-x.a);x.a+=u;pin-=u}})
 L.forEach(function(x){if(pout>0&&x.a>0){var u=Math.min(pout,x.a);x.a-=u;pout-=u}});
 var owe=0,get=0;L.forEach(function(x){if(x.a<-0.005)owe-=x.a;else if(x.a>0.005)get+=x.a});
 var bl=[],bo=0;
-(S.bills||[]).forEach(function(b){if(b.m>=cur||(b.p||[]).indexOf(n)<0)return;var sh=b.a/b.p.length,pd=0;
+(S.bills||[]).forEach(function(b){var _left=S.span[n]&&S.span[n].t&&S.span[n].t<=today();if(b.m>cur||(b.m===cur&&!_left)||(b.p||[]).indexOf(n)<0)return;var sh=b.a/b.p.length,pd=0;
 S.pays.forEach(function(x){if(x.k===b.id&&x.f===n)pd+=x.a});
 var rem=Math.round((sh-pd)*100)/100;if(rem>0.005){bl.push({id:b.id,n:b.n,m:b.m,rem:rem});bo+=rem}});
 return{list:L.filter(function(x){return Math.abs(x.a)>0.005}),owe:owe,get:get,adv:pin>0?pin:0,bills:bl,bo:bo}}
@@ -834,7 +834,7 @@ L.forEach(function(x){if(pin>0&&x.a<0){var u=Math.min(pin,-x.a);x.a+=u;pin-=u}})
 L.forEach(function(x){if(pout>0&&x.a>0){var u=Math.min(pout,x.a);x.a-=u;pout-=u}});
 var owe=0,get=0;L.forEach(function(x){if(x.a<-0.005)owe-=x.a;else if(x.a>0.005)get+=x.a});
 var bl=[],bo=0;
-(S.bills||[]).forEach(function(b){if(b.m>=cur||(b.p||[]).indexOf(n)<0)return;var sh=b.a/b.p.length,pd=0;
+(S.bills||[]).forEach(function(b){var _left=S.span[n]&&S.span[n].t&&S.span[n].t<=today();if(b.m>cur||(b.m===cur&&!_left)||(b.p||[]).indexOf(n)<0)return;var sh=b.a/b.p.length,pd=0;
 S.pays.forEach(function(x){if(x.k===b.id&&x.f===n)pd+=x.a});
 var rem=Math.round((sh-pd)*100)/100;if(rem>0.005){bl.push({id:b.id,n:b.n,m:b.m,rem:rem});bo+=rem}});
 return{list:L.filter(function(x){return Math.abs(x.a)>0.005}),owe:owe,get:get,adv:pin>0?pin:0,bills:bl,bo:bo}}
@@ -917,12 +917,13 @@ if(r&&r.ok){toast(t("বদলে গেছে ✓ আবার লগইন ক
 else toast(t("সার্ভারে এখনো চালু হয়নি, পরে হবে।","Not enabled on server yet."))}catch(e){toast(t("সার্ভারে এখনো চালু হয়নি, পরে হবে।","Not enabled on server yet."))}}
 
 // app update check
+(function(){var st=document.createElement("style");st.textContent=".spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:spn .7s linear infinite;vertical-align:-2px}@keyframes spn{to{transform:rotate(360deg)}}";document.head.appendChild(st)})();
 var APP_VER=25,APP_VER_TXT="2.5",UPD=null;
-function checkUpdate(manual){fetch("version.json?t="+Date.now()).then(function(r){return r.json()}).then(function(j){
+function checkUpdate(manual){if(manual){var b=document.getElementById('updbtn');if(b){b.disabled=true;b.innerHTML='<span class="spin"></span> '+t('চেক হচ্ছে…','Checking…')}}fetch("version.json?t="+Date.now()).then(function(r){return r.json()}).then(function(j){
 if(j.version>APP_VER){UPD=j;if(manual)toast(t("নতুন আপডেট আছে!","Update available!"));render()}
 else if(manual)toast(t("আপনার অ্যাপ আপডেট আছে ✓","App is up to date ✓"))}).catch(function(){if(manual)toast(t("চেক করা যায়নি।","Check failed."))})}
 setTimeout(function(){checkUpdate(false)},3000);
-var _vProf2=vProf;vProf=function(){return _vProf2()+'<div class="c"><b>🔄 '+t("অ্যাপ আপডেট","App update")+'</b><div class="mu">'+t("এখনকার সংস্করণ: ","Current version: ")+APP_VER_TXT+(UPD?' · <b class="neg">'+t("নতুন সংস্করণ ","New version ")+(UPD.txt||UPD.version)+' '+t("এসেছে","available")+'</b>':'')+'</div>'+(UPD?'<a href="'+UPD.url+'"><button class="b">⬇️ '+t("আপডেট ডাউনলোড করো","Download update")+'</button></a>':'')+'<button class="b s" onclick="checkUpdate(true)">'+t("আপডেট চেক করো","Check for update")+'</button></div>'};
+var _vProf2=vProf;vProf=function(){return _vProf2()+'<div class="c"><b>🔄 '+t("অ্যাপ আপডেট","App update")+'</b><div class="mu">'+t("এখনকার সংস্করণ: ","Current version: ")+APP_VER_TXT+(UPD?' · <b class="neg">'+t("নতুন সংস্করণ ","New version ")+(UPD.txt||UPD.version)+' '+t("এসেছে","available")+'</b>':'')+'</div>'+(UPD?'<a href="'+UPD.url+'"><button class="b">⬇️ '+t("আপডেট ডাউনলোড করো","Download update")+'</button></a>':'')+'<button class="b s" id="updbtn" onclick="checkUpdate(true)">'+t("আপডেট চেক করো","Check for update")+'</button></div>'};
 var _vHome=vHome;vHome=function(){return (UPD?'<div class="c" style="background:linear-gradient(135deg,#00b894,#0984e3);color:#fff"><b>🔄 '+t("নতুন আপডেট এসেছে!","New update available!")+'</b><div style="margin-top:4px">'+t("সংস্করণ ","Version ")+(UPD.txt||UPD.version)+'</div><a href="'+UPD.url+'"><button class="b" style="background:#fff;color:#0984e3">⬇️ '+t("আপডেট করুন","Update now")+'</button></a></div>':'')+_vHome()};
 
 // summary access from home
