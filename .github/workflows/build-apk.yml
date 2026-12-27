@@ -38,6 +38,18 @@ jobs:
             sed -i 's#<application#<uses-permission android:name="android.permission.POST_NOTIFICATIONS" />\n    <application#' android/app/src/main/AndroidManifest.xml
           fi
           npx cap sync android
+      - name: APK download handling
+        run: |
+          python3 - <<'PY2'
+          import glob
+          f=glob.glob('android/app/src/main/java/**/MainActivity.java',recursive=True)[0]
+          c=open(f).read()
+          c=c.replace('import com.getcapacitor.BridgeActivity;','import com.getcapacitor.BridgeActivity;\nimport android.app.DownloadManager;\nimport android.content.Context;\nimport android.os.Environment;\nimport android.net.Uri;\nimport android.os.Bundle;')
+          if 'setDownloadListener' not in c:
+              c=c.rstrip()[:-1]
+              c+='  @Override public void onCreate(Bundle b){ super.onCreate(b); getBridge().getWebView().setDownloadListener((url,ua,cd,mt,cl)->{ DownloadManager dm=(DownloadManager)getSystemService(Context.DOWNLOAD_SERVICE); DownloadManager.Request r=new DownloadManager.Request(Uri.parse(url)); r.setDestinationInExternalPublicDir(Environment.DIRECTORY_DOWNLOADS,"Mess-Bill.apk"); r.setNotificationVisibility(DownloadManager.Request.VISIBILITY_VISIBLE_NOTIFY_COMPLETED); dm.enqueue(r); }); }\n}\n'
+          open(f,'w').write(c); print(f)
+          PY2
       - name: Set app icon
         run: |
           pip install --quiet pillow
