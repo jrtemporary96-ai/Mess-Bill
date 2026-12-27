@@ -919,7 +919,7 @@ else toast(t("সার্ভারে এখনো চালু হয়নি
 
 // app update check
 (function(){var st=document.createElement("style");st.textContent=".spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:spn .7s linear infinite;vertical-align:-2px}@keyframes spn{to{transform:rotate(360deg)}}";document.head.appendChild(st)})();
-var APP_VER=32,APP_VER_TXT="3",UPD=null;
+var APP_VER=33,APP_VER_TXT="3.02",UPD=null;
 function checkUpdate(manual){if(manual){var b=document.getElementById('updbtn');if(b){b.disabled=true;b.innerHTML='<span class="spin"></span> '+t('চেক হচ্ছে…','Checking…')}}fetch("version.json?t="+Date.now()).then(function(r){return r.json()}).then(function(j){
 if(j.version>Number(ls("apkVer")||0)){UPD=j;if(manual){window._updManual=1;toast(t("নতুন আপডেট আছে!","Update available!"))}render()}
 else if(manual)toast(t("আপনার অ্যাপ আপডেট আছে ✓","App is up to date ✓"))}).catch(function(){if(manual)toast(t("চেক করা যায়নি।","Check failed."))})}
