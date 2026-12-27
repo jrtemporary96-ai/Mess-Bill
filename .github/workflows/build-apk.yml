@@ -25,7 +25,7 @@ jobs:
       - name: Install Capacitor
         run: |
           npm init -y
-          npm install @capacitor/core @capacitor/android @capacitor/push-notifications
+          npm install @capacitor/core @capacitor/android @capacitor/push-notifications @capacitor/preferences
           npm install -D @capacitor/cli
           npx cap init "Mess Bill" com.jobayer.messbill --web-dir www
           cat > capacitor.config.json <<'JSON'

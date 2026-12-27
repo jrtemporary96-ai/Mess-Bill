@@ -67,6 +67,9 @@ var API = "https://script.google.com/macros/s/AKfycbzhQ1QK1iLAgHm_-Ni0XQ2Ybl2JYu
 // ==================================================
 var CATS = [["🐟","মাছ","Fish"],["🍗","মাংস","Meat"],["🥚","ডিম","Egg"],["🥦","সবজি","Veg"],["🍚","চাল-ডাল","Rice/Dal"],["🧂","তেল-মসলা","Oil/Spice"],["🥛","দুধ-ফল","Milk/Fruit"],["🛒","অন্যান্য","Other"]];
 function ls(k,v){try{if(v===undefined)return localStorage.getItem(k);if(v===null)localStorage.removeItem(k);else localStorage.setItem(k,v)}catch(e){}return null}
+function prefP(){try{return window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.Preferences}catch(e){return null}}
+function saveCred(){if(MASTER){clearCred();return}ls("u",U);ls("p",P);var pr=prefP();if(pr){pr.set({key:"u",value:U});pr.set({key:"p",value:P})}}
+function clearCred(){ls("u",null);ls("p",null);var pr=prefP();if(pr){pr.remove({key:"u"});pr.remove({key:"p"})}}
 var S={members:[],entries:[],pays:[],span:{}},U="",P="",tab="home",cat="",cf=null,msg="",OFF=false,pastSel="",lang=ls("l")||"bn",month=new Date().toISOString().slice(0,7);
 function t(b,e){return lang==="bn"?b:e}
 function $(i){return document.getElementById(i)}
@@ -206,7 +209,7 @@ if(OFF){toast(t("অফলাইনে লেখা বা বদলানো �
 $("bz").textContent=t("সেভ হচ্ছে...","Saving...");$("bz").style.display="block";
 try{await load();fn();var r=await call("save",S);if(!r||!r.ok)throw 0}catch(e){msg=t("নেটওয়ার্কে সমস্যা, আবার চেষ্টা করো।","Network problem, try again.")}
 $("bz").style.display="none";render()}
-function logout(){if(!loC){loC=true;toast(t("লগআউট করতে আবার চাপো","Tap again to log out"));setTimeout(function(){loC=false},3000);return}ls("u",null);ls("p",null);location.reload()}
+function logout(){if(!loC){loC=true;toast(t("লগআউট করতে আবার চাপো","Tap again to log out"));setTimeout(function(){loC=false},3000);return}clearCred();location.reload()}
 function togM(i){openM=openM===i?-1:i;render()}
 function togP(i){var n=Object.keys(calc(month).sp)[i];openP=openP===n?"":n;render()}
 function greet(){var h=new Date().getHours(),g=h>=5&&h<12?["☀️","Good Morning","শুভ সকাল"]:h>=12&&h<16?["🌤️","Good Noon","শুভ দুপুর"]:h>=16&&h<20?["🌇","Good Evening","শুভ সন্ধ্যা"]:["🌙","Good Night","শুভ রাত্রি"];
@@ -313,7 +316,7 @@ function showLk(k){var e=$("lk");if(!e)return;if(!k){e.innerHTML="";return}
 e.innerHTML='<div style="background:var(--r);color:#fff;border-radius:14px;padding:12px;margin-bottom:14px;text-align:left"><b style="font-size:16px">🔒 '+(k==="m"?t("৩০ মিনিট পরে আবার চেষ্টা করুন","Please try again after 30 minutes"):t("আপনার অ্যাকাউন্ট বন্ধ হয়ে গেছে","Your account is locked"))+'</b>'+(k==="m"?"":'<div style="margin-top:4px">'+t("জোবায়ের ভাইয়ের সাথে যোগাযোগ করুন।","Please contact Jobayer Bhai.")+'</div>')+'</div>'}
 async function login(){U=$("lu").value.trim();P=$("lp").value.trim();$("le").textContent="";lastLk="";showLk("");
 var r=null;try{r=await call("load")}catch(e){r=null}
-if(r&&r.ok){await applyLoad(r);ls("u",U);ls("p",P);ls("of","0");start();return}
+if(r&&r.ok){await applyLoad(r);saveCred();ls("of","0");start();return}
 if(r){
 if(r.err==="locked"){lastLk="u";showLk("u")}
 else if(r.err==="mlocked"){lastLk="m";showLk("m")}
@@ -321,7 +324,7 @@ else $("le").textContent=r.left!=null?t("নাম বা পিন ঠিক �
 return}
 if(Number(ls("of")||0)>=4){$("le").textContent=t("৪ বার ভুল হয়েছে। নেট দিয়ে লগইন করুন।","4 wrong attempts. Please log in online.");return}
 var k=await offlineIn();
-if(k===1){ls("of","0");ME=ls("me")||"";ROLE=ls("role")||"viewer";MASTER=ls("master")==="1";ls("u",U);ls("p",P);start()}
+if(k===1){ls("of","0");ME=ls("me")||"";ROLE=ls("role")||"viewer";MASTER=ls("master")==="1";saveCred();start()}
 else if(k===-1){ls("of",String(Number(ls("of")||0)+1));$("le").textContent=t("নাম বা পিন ঠিক নেই।","Wrong name or PIN.")}
 else $("le").textContent=t("নেট নেই। অফলাইনে ঢুকতে আগে একবার নেট দিয়ে লগইন করতে হবে।","No internet. Log in once online first.")}
 // ---------- বাকির হিসাব (শুধু আগের মাস) ----------
@@ -381,7 +384,7 @@ var ks=Object.keys(g).sort(function(a,b){return g[b]-g[a]});if(!ks.length)return
 var h='<div class="c"><b>'+t("আইটেম ধরে খরচ","Spending by item")+'</b>';
 ks.forEach(function(k){var p=tot?g[k]*100/tot:0;h+='<div style="margin-top:10px"><div class="r" style="border:0;padding:0"><div>'+k+' '+cl(k)+'</div><div>৳'+money(g[k])+' · '+Math.round(p)+'%</div></div><div style="height:8px;border-radius:6px;background:var(--bd);margin-top:4px"><div style="height:8px;border-radius:6px;width:'+p+'%;background:linear-gradient(90deg,var(--p),var(--p2))"></div></div></div>'});
 return h+'</div>'}
-function vSum(){return tableH(calc(month))+catH(month)+'<div class="mu">'+t("“করেছে” = ওই মাসে যত টাকার বাজার করেছে। “ভাগ” = থাকা দিন অনুযায়ী ভাগ। পরিশোধের টাকা পরিশোধ ট্যাবে সবচেয়ে পুরনো বাকি থেকে কাটা হয়।","Spent = bazar paid. Share = split by days present. Payments are applied to the oldest dues in the Payments tab.")+'</div>'}
+function vSum(){return tableH(calc(month))+'<div class="mu">'+t("“করেছে” = ওই মাসে যত টাকার বাজার করেছে। “ভাগ” = থাকা দিন অনুযায়ী ভাগ। পরিশোধের টাকা পরিশোধ ট্যাবে সবচেয়ে পুরনো বাকি থেকে কাটা হয়।","Spent = bazar paid. Share = split by days present. Payments are applied to the oldest dues in the Payments tab.")+'</div>'}
 // ---------- পরিশোধ ----------
 function togP(i){var n=S.members[i];openP=openP===n?"":n;render()}
 function vPay(){var h="";
@@ -851,12 +854,14 @@ var PLUS=false,pastOpen=false;
 function vHome(){var r=calc(curM()),h=noticeCard()+turnCard();
 var my=ME?pastBal(ME):null;
 h+='<div class="g2" onclick="tab=\'sum\';render()"><div class="st"><span style="font-size:13px">'+t("মোট বাজার","Total bazar")+'</span><b>৳'+money(r.tot)+'</b></div><div class="st o"><span style="font-size:13px">'+t("মাথাপিছু","Per head")+'</span><b>৳'+money(r.full)+'</b></div></div>';
-if(my)h+='<div class="c"><b>'+(my.owe+my.bo>0.005?'<span class="neg">'+t("আপনার বাকি ৳","You owe ৳")+money(my.owe+my.bo)+'</span>':my.get>0.005?'<span class="pos">'+t("আপনি পাবেন ৳","You get ৳")+money(my.get)+'</span>':'<span class="pos">✓ '+t("আপনার কোনো বাকি নেই","No dues")+'</span>')+'</b></div>';
+if(my)h+='<div class="c" style="text-align:center;padding:18px;border:2px solid '+(my.owe+my.bo>0.005?'var(--r)':'#00b894')+'"><div style="font-size:22px"><b>'+(my.owe+my.bo>0.005?'<span class="neg">'+t("আপনার বাকি ৳","You owe ৳")+money(my.owe+my.bo)+'</span>':my.get>0.005?'<span class="pos">'+t("আপনি পাবেন ৳","You get ৳")+money(my.get)+'</span>':'<span class="pos">✓ '+t("আপনার কোনো বাকি নেই","No dues")+'</span>')+'</b></div></div>';
+if(ME&&r.sp[ME]!=null)h+='<div class="c"><b>🧾 '+t("আমার এই মাসের হিসাব","My account this month")+'</b><div class="r"><div>'+t("বাজার করেছি","I spent")+'</div><b>৳'+money(r.sp[ME])+'</b></div><div class="r"><div>'+t("আমার ভাগ","My share")+'</div><b>৳'+money(r.share[ME]||0)+'</b></div>'+(my&&my.owe+my.bo<=0.005?'<div class="r"><div class="pos">✓ '+t("পরিশোধ হয়ে গেছে","All paid")+'</div></div>':'')+'</div>';
 return h}
 function render(){
 month=curM();if(tab==="past")tab="sum";if(!MASTER&&tab==="mem")tab="home";
 var T=[["home","🏠",t("হোম","Home")],["add","🛒",t("বাজার","Bazar")],["plus","＋",""],["pay","💸",t("পরিশোধ","Payments")],["mem","👥",t("সদস্য","Members")]];
 if(!MASTER)T[4]=["sum","📊",t("হিসাব","Summary")];
+if(ROLE==="viewer")T=[["home","🏠",t("হোম","Home")],["add","🛒",t("বাজার","Bazar")],["sum","📊",t("হিসাব","Summary")],["pay","💸",t("বাকি","Dues")]];
 var v=tab==="home"?vHome():tab==="add"?vAdd():tab==="sum"?vSum():tab==="pay"?vPay():tab==="mem"?vMem():tab==="profile"?vProf():vHome();
 var r=calc(month),nm=ME||S.mm||U||"?",dl=duesLine();
 var hero="";
@@ -866,12 +871,12 @@ var h='<div class="hd'+(tab==="add"?"":" s")+'"><div class="top"><span style="di
 h+='<div class="bd'+(tab==="add"?" h":"")+'">'+bn+v+'<div class="ft">Developed by Jobayer Mia</div></div>';
 if(PLUS)h+='<div style="position:fixed;inset:0;background:rgba(0,0,0,.45);z-index:30" onclick="PLUS=false;render()"><div style="position:absolute;left:16px;right:16px;bottom:110px;max-width:528px;margin:auto;background:var(--cd);border-radius:20px;padding:14px" onclick="event.stopPropagation()"><b>➕ '+t("কী যোগ করবে?","Add what?")+'</b><button class="b" onclick="PLUS=false;tab=\'add\';render()">🛒 '+t("বাজার যোগ","Add bazar")+'</button><button class="b s" onclick="PLUS=false;tab=\'pay\';bOpen=true;render()">🧾 '+t("বিল যোগ","Add bill")+'</button><button class="b s" onclick="PLUS=false;tab=\'pay\';render()">💸 '+t("পরিশোধ","Payment")+'</button><button class="b s" onclick="PLUS=false;tab=\'add\';nOpen=true;render()">📢 '+t("নোটিশ","Notice")+'</button></div></div>';
 h+='<div class="nv">'+T.map(function(x){if(x[0]==="plus")return '<button class="plusb" onclick="PLUS=true;render()">＋</button>';return '<button class="'+(tab===x[0]?"on":"")+'" onclick="tab=\''+x[0]+'\';msg=\'\';pastSel=\'\';render()"><span>'+x[1]+'</span>'+x[2]+'</button>'}).join("")+'</div>';
-$("ap").innerHTML=(CUR==="৳"?h:h.split("৳").join(CUR))+(SET?setSheet():"")}
+$("ap").innerHTML=(CUR==="৳"?h:h.split("৳").join(CUR))+(SET?setSheet():"");if(ROLE==="viewer")document.querySelectorAll("button").forEach(function(b){var o=b.getAttribute("onclick")||"";if(/addBill|addIn|addOut|delBill|delPO|bOpen|payMode|allOut|addE|del\(/.test(o))b.style.display="none"})}
 // হিসাব ট্যাবে বিগত মাস + গোল chart
 var _vSum=vSum;vSum=function(){var h='<button class="b s" style="margin:0 0 10px" onclick="tab=\'home\';render()">← '+t("হোমে ফিরো","Back to home")+'</button>'+_vSum();
-var tot=0,g={};S.entries.forEach(function(e){if(e.d.slice(0,7)===curM()){var k=e.c||"🛒";g[k]=(g[k]||0)+e.a;tot+=e.a}});
+var tot=0,g={},gc={};S.entries.forEach(function(e){if(e.d.slice(0,7)===curM()){var k=e.c||"🛒";g[k]=(g[k]||0)+e.a;gc[k]=(gc[k]||0)+1;tot+=e.a}});
 if(tot>0){var cols=["#6c5ce7","#e84393","#00a383","#0984e3","#e17055","#f39c12","#00b894","#636e72"],acc=0,parts=[],leg=[];
-Object.keys(g).sort(function(a,b){return g[b]-g[a]}).forEach(function(k,i){var p=g[k]/tot*100;parts.push(cols[i%8]+" "+acc+"% "+(acc+p)+"%");acc+=p;leg.push('<div class="r"><div><span style="color:'+cols[i%8]+'">●</span> '+k+' '+esc(cl(k))+'</div><b>৳'+money(g[k])+'</b></div>')});
+Object.keys(g).sort(function(a,b){return g[b]-g[a]}).forEach(function(k,i){var p=g[k]/tot*100;parts.push(cols[i%8]+" "+acc+"% "+(acc+p)+"%");acc+=p;leg.push('<div class="r"><div><span style="color:'+cols[i%8]+'">●</span> '+k+' '+esc(cl(k))+'</div><div style="text-align:right"><span class="mu">'+gc[k]+' '+t("বার","times")+'</span><br><b>৳'+money(g[k])+'</b></div></div>')});
 h+='<div class="c"><b>🥧 '+t("ক্যাটাগরি অনুযায়ী খরচ","Spending by category")+'</b><div style="width:170px;height:170px;border-radius:50%;margin:14px auto;background:conic-gradient('+parts.join(",")+')"></div>'+leg.join("")+'</div>'}
 h+='<div class="c"><button class="b s" style="margin-top:0" onclick="pastOpen=!pastOpen;render()">🗓️ '+t("বিগত মাস","Past months")+' '+(pastOpen?"▲":"▼")+'</button>'+(pastOpen?vPast():"")+'</div>';
 return h};
@@ -914,7 +919,7 @@ else toast(t("সার্ভারে এখনো চালু হয়নি
 
 // app update check
 (function(){var st=document.createElement("style");st.textContent=".spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:spn .7s linear infinite;vertical-align:-2px}@keyframes spn{to{transform:rotate(360deg)}}";document.head.appendChild(st)})();
-var APP_VER=27,APP_VER_TXT="2.7",UPD=null;
+var APP_VER=28,APP_VER_TXT="2.8",UPD=null;
 function checkUpdate(manual){if(manual){var b=document.getElementById('updbtn');if(b){b.disabled=true;b.innerHTML='<span class="spin"></span> '+t('চেক হচ্ছে…','Checking…')}}fetch("version.json?t="+Date.now()).then(function(r){return r.json()}).then(function(j){
 if(j.version>APP_VER){UPD=j;if(manual)toast(t("নতুন আপডেট আছে!","Update available!"));render()}
 else if(manual)toast(t("আপনার অ্যাপ আপডেট আছে ✓","App is up to date ✓"))}).catch(function(){if(manual)toast(t("চেক করা যায়নি।","Check failed."))})}
@@ -928,6 +933,7 @@ var _vHome=vHome;vHome=function(){return (UPD?'<div class="c" style="background:
 (async function(){
 setTheme(ls("t")||(window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches?"d":"l"));
 loginUI();U=ls("u")||"";P=ls("p")||"";
+if(!U){var pr=prefP();if(pr){try{var a=await pr.get({key:"u"}),b=await pr.get({key:"p"});U=a.value||"";P=b.value||"";if(U){ls("u",U);ls("p",P)}}catch(e){}}}
 if(U){try{await load();start()}catch(e){if(e==="net"&&(await offlineIn())===1)start()}}
 if("serviceWorker" in navigator){try{navigator.serviceWorker.register("sw.js")}catch(e){}}
 })();
