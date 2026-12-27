@@ -919,12 +919,12 @@ else toast(t("সার্ভারে এখনো চালু হয়নি
 
 // app update check
 (function(){var st=document.createElement("style");st.textContent=".spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:spn .7s linear infinite;vertical-align:-2px}@keyframes spn{to{transform:rotate(360deg)}}";document.head.appendChild(st)})();
-var APP_VER=28,APP_VER_TXT="2.8",UPD=null;
+var APP_VER=29,APP_VER_TXT="2.9",UPD=null;
 function checkUpdate(manual){if(manual){var b=document.getElementById('updbtn');if(b){b.disabled=true;b.innerHTML='<span class="spin"></span> '+t('চেক হচ্ছে…','Checking…')}}fetch("version.json?t="+Date.now()).then(function(r){return r.json()}).then(function(j){
-if(j.version>APP_VER){UPD=j;if(manual)toast(t("নতুন আপডেট আছে!","Update available!"));render()}
+if(j.version>Number(ls("apkVer")||0)){UPD=j;if(manual)toast(t("নতুন আপডেট আছে!","Update available!"));render()}
 else if(manual)toast(t("আপনার অ্যাপ আপডেট আছে ✓","App is up to date ✓"))}).catch(function(){if(manual)toast(t("চেক করা যায়নি।","Check failed."))})}
 setTimeout(function(){checkUpdate(false)},3000);
-var _vProf2=vProf;vProf=function(){return _vProf2()+(MASTER?notifyCard():"")+'<div class="c"><b>🔄 '+t("অ্যাপ আপডেট","App update")+'</b><div class="mu">'+t("এখনকার সংস্করণ: ","Current version: ")+APP_VER_TXT+(UPD?' · <b class="neg">'+t("নতুন সংস্করণ ","New version ")+(UPD.txt||UPD.version)+' '+t("এসেছে","available")+'</b>':'')+'</div>'+(UPD?'<a href="'+UPD.url+'"><button class="b">⬇️ '+t("আপডেট ডাউনলোড করো","Download update")+'</button></a>':'')+'<button class="b s" id="updbtn" onclick="checkUpdate(true)">'+t("আপডেট চেক করো","Check for update")+'</button></div>'};
+var _vProf2=vProf;vProf=function(){return _vProf2()+(MASTER?notifyCard():"")+'<div class="c"><b>🔄 '+t("অ্যাপ আপডেট","App update")+'</b><div class="mu">'+t("এখনকার সংস্করণ: ","Current version: ")+APP_VER_TXT+(UPD?' · <b class="neg">'+t("নতুন সংস্করণ ","New version ")+(UPD.txt||UPD.version)+' '+t("এসেছে","available")+'</b>':'')+'</div>'+'<a href="https://github.com/jrtemporary96-ai/Mess-Bill/releases/download/apk-latest/Mess-Bill.apk" onclick="ls(\'apkVer\',String(APP_VER))"><button class="b">⬇️ '+t("সর্বশেষ অ্যাপ ডাউনলোড","Download latest app")+'</button></a>'+(UPD?'<a href="'+UPD.url+'" onclick="ls(\'apkVer\',String(UPD.version))"><button class="b">⬇️ '+t("আপডেট ডাউনলোড করো","Download update")+'</button></a>':'')+'<button class="b s" id="updbtn" onclick="checkUpdate(true)">'+t("আপডেট চেক করো","Check for update")+'</button></div>'};
 var _vHome=vHome;vHome=function(){return (UPD?'<div class="c" style="background:linear-gradient(135deg,#00b894,#0984e3);color:#fff"><b>🔄 '+t("নতুন আপডেট এসেছে!","New update available!")+'</b><div style="margin-top:4px">'+t("সংস্করণ ","Version ")+(UPD.txt||UPD.version)+'</div><a href="'+UPD.url+'"><button class="b" style="background:#fff;color:#0984e3">⬇️ '+t("আপডেট করুন","Update now")+'</button></a></div>':'')+_vHome()};
 
 // summary access from home
