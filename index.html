@@ -868,7 +868,7 @@ if(PLUS)h+='<div style="position:fixed;inset:0;background:rgba(0,0,0,.45);z-inde
 h+='<div class="nv">'+T.map(function(x){if(x[0]==="plus")return '<button class="plusb" onclick="PLUS=true;render()">＋</button>';return '<button class="'+(tab===x[0]?"on":"")+'" onclick="tab=\''+x[0]+'\';msg=\'\';pastSel=\'\';render()"><span>'+x[1]+'</span>'+x[2]+'</button>'}).join("")+'</div>';
 $("ap").innerHTML=(CUR==="৳"?h:h.split("৳").join(CUR))+(SET?setSheet():"")}
 // হিসাব ট্যাবে বিগত মাস + গোল chart
-var _vSum=vSum;vSum=function(){var h=_vSum();
+var _vSum=vSum;vSum=function(){var h='<button class="b s" style="margin:0 0 10px" onclick="tab=\'home\';render()">← '+t("হোমে ফিরো","Back to home")+'</button>'+_vSum();
 var tot=0,g={};S.entries.forEach(function(e){if(e.d.slice(0,7)===curM()){var k=e.c||"🛒";g[k]=(g[k]||0)+e.a;tot+=e.a}});
 if(tot>0){var cols=["#6c5ce7","#e84393","#00a383","#0984e3","#e17055","#f39c12","#00b894","#636e72"],acc=0,parts=[],leg=[];
 Object.keys(g).sort(function(a,b){return g[b]-g[a]}).forEach(function(k,i){var p=g[k]/tot*100;parts.push(cols[i%8]+" "+acc+"% "+(acc+p)+"%");acc+=p;leg.push('<div class="r"><div><span style="color:'+cols[i%8]+'">●</span> '+k+' '+esc(cl(k))+'</div><b>৳'+money(g[k])+'</b></div>')});
@@ -902,7 +902,7 @@ function saveTk(){if(window._tk&&U&&P)call("savetoken",null,{token:window._tk,la
 setInterval(saveTk,15000);
 
 // username + PIN bodlano (settings/profile theke)
-var _vProf=vProf;vProf=function(){return _vProf()+'<div class="c"><b>🔐 '+t("ইউজারনেম ও পিন বদলাও","Change username & PIN")+'</b><div class="mu">'+t("এখনকার ইউজারনেম: ","Current username: ")+esc(U)+'</div><label>'+t("নতুন ইউজারনেম (না বদলালে খালি রাখো)","New username (leave empty to keep)")+'</label><input id="nu" autocapitalize="off"><label>'+t("এখনকার পিন","Current PIN")+'</label><input id="op" type="password" inputmode="numeric"><label>'+t("নতুন পিন (কমপক্ষে ৪ সংখ্যা)","New PIN (min 4 digits)")+'</label><input id="np" type="password" inputmode="numeric"><label>'+t("নতুন পিন আবার","New PIN again")+'</label><input id="np2" type="password" inputmode="numeric"><button class="b" onclick="changeCred()">'+t("বদলে দাও","Change")+'</button><div class="mu" style="margin-top:6px">'+t("বদলালে নতুন ইউজারনেম/পিন দিয়ে আবার লগইন করতে হবে।","After changing, log in again with the new username/PIN.")+'</div></div>'};
+var _vProf=vProf;vProf=function(){return '<button class="b s" style="margin:0 0 10px" onclick="togProf()">← '+t("ফিরে যাও","Back")+'</button>'+_vProf()+'<div class="c"><b>🔐 '+t("ইউজারনেম ও পিন বদলাও","Change username & PIN")+'</b><div class="mu">'+t("এখনকার ইউজারনেম: ","Current username: ")+esc(U)+'</div><label>'+t("নতুন ইউজারনেম (না বদলালে খালি রাখো)","New username (leave empty to keep)")+'</label><input id="nu" autocapitalize="off"><label>'+t("এখনকার পিন","Current PIN")+'</label><input id="op" type="password" inputmode="numeric"><label>'+t("নতুন পিন (কমপক্ষে ৪ সংখ্যা)","New PIN (min 4 digits)")+'</label><input id="np" type="password" inputmode="numeric"><label>'+t("নতুন পিন আবার","New PIN again")+'</label><input id="np2" type="password" inputmode="numeric"><button class="b" onclick="changeCred()">'+t("বদলে দাও","Change")+'</button><div class="mu" style="margin-top:6px">'+t("বদলালে নতুন ইউজারনেম/পিন দিয়ে আবার লগইন করতে হবে।","After changing, log in again with the new username/PIN.")+'</div></div>'};
 async function changeCred(){var nu=$("nu").value.trim(),op=$("op").value.trim(),np=$("np").value.trim(),np2=$("np2").value.trim();
 if(op!==P){toast(t("এখনকার পিন ঠিক নেই।","Current PIN is wrong."));return}
 if(np&&np.length<4){toast(t("নতুন পিন কমপক্ষে ৪ সংখ্যা।","New PIN must be 4+ digits."));return}
@@ -914,7 +914,7 @@ else toast(t("সার্ভারে এখনো চালু হয়নি
 
 // app update check
 (function(){var st=document.createElement("style");st.textContent=".spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:spn .7s linear infinite;vertical-align:-2px}@keyframes spn{to{transform:rotate(360deg)}}";document.head.appendChild(st)})();
-var APP_VER=26,APP_VER_TXT="2.6",UPD=null;
+var APP_VER=27,APP_VER_TXT="2.7",UPD=null;
 function checkUpdate(manual){if(manual){var b=document.getElementById('updbtn');if(b){b.disabled=true;b.innerHTML='<span class="spin"></span> '+t('চেক হচ্ছে…','Checking…')}}fetch("version.json?t="+Date.now()).then(function(r){return r.json()}).then(function(j){
 if(j.version>APP_VER){UPD=j;if(manual)toast(t("নতুন আপডেট আছে!","Update available!"));render()}
 else if(manual)toast(t("আপনার অ্যাপ আপডেট আছে ✓","App is up to date ✓"))}).catch(function(){if(manual)toast(t("চেক করা যায়নি।","Check failed."))})}
