@@ -81,7 +81,7 @@ function cl(i){for(var k=0;k<CATS.length;k++)if(CATS[k][0]===i)return CATS[k][la
 function norm(s){s=s||{};return{members:(s.members&&s.members.length)?s.members:["আমি","বন্ধু ২","বন্ধু ৩","বন্ধু ৪"],entries:s.entries||[],pays:s.pays||[],span:s.span||{}}}
 function setTheme(x){document.documentElement.setAttribute("data-t",x);ls("t",x)}
 function toggleTheme(){setTheme(document.documentElement.getAttribute("data-t")==="d"?"l":"d");render()}
-function toggleLang(){lang=lang==="bn"?"en":"bn";ls("l",lang);if($("ap").style.display==="block")render();else loginUI()}
+function toggleLang(){lang=lang==="bn"?"en":"bn";ls("l",lang);try{saveTk()}catch(e){}if($("ap").style.display==="block")render();else loginUI()}
 function toast(m){var b=$("bz");b.textContent=m;b.style.display="block";setTimeout(function(){b.style.display="none"},2400)}
 async function hs(u,p){try{var b=await crypto.subtle.digest("SHA-256",new TextEncoder().encode(u+"|"+p));return Array.from(new Uint8Array(b)).map(function(x){return x.toString(16).padStart(2,"0")}).join("")}catch(e){return ""}}
 // ---------- server ----------
@@ -919,10 +919,10 @@ else toast(t("সার্ভারে এখনো চালু হয়নি
 
 // app update check
 (function(){var st=document.createElement("style");st.textContent=".spin{display:inline-block;width:14px;height:14px;border:2px solid rgba(255,255,255,.35);border-top-color:#fff;border-radius:50%;animation:spn .7s linear infinite;vertical-align:-2px}@keyframes spn{to{transform:rotate(360deg)}}";document.head.appendChild(st)})();
-var APP_VER=34,APP_VER_TXT="3.03",UPD=null;
+var APP_VER=35,APP_VER_TXT="3.04",UPD=null;
 function checkUpdate(manual){if(manual){var b=document.getElementById('updbtn');if(b){b.disabled=true;b.innerHTML='<span class="spin"></span> '+t('চেক হচ্ছে…','Checking…')}}fetch("version.json?t="+Date.now()).then(function(r){return r.json()}).then(function(j){
 if(j.version>Math.max(Number(ls("apkVer")||0),window._nativeBuild||0)){UPD=j;if(manual){window._updManual=1;toast(t("নতুন আপডেট আছে!","Update available!"))}render()}
-else if(manual)toast(t("আপনার অ্যাপ আপডেট আছে ✓","App is up to date ✓"))}).catch(function(){if(manual)toast(t("চেক করা যায়নি।","Check failed."))})}
+else if(manual){toast(t("আপনার অ্যাপ আপডেট আছে ✓","App is up to date ✓"));render()}}).catch(function(){if(manual){toast(t("চেক করা যায়নি।","Check failed."));render()}})}
 try{var _ap=window.Capacitor&&Capacitor.Plugins&&Capacitor.Plugins.App;if(_ap&&_ap.getInfo)_ap.getInfo().then(function(i){window._nativeVer=i.version;window._nativeBuild=Number(i.build)||0;render()}).catch(function(){})}catch(e){}
 setTimeout(function(){checkUpdate(false)},3000);
 var _vProf2=vProf;vProf=function(){return _vProf2()+(MASTER?notifyCard():"")+'<div class="c"><b>🔄 '+t("অ্যাপ আপডেট","App update")+'</b><div class="mu">'+t("এখনকার সংস্করণ: ","Current version: ")+(window._nativeVer||APP_VER_TXT)+(UPD?' · <b class="neg">'+t("নতুন সংস্করণ ","New version ")+(UPD.txt||UPD.version)+' '+t("এসেছে","available")+'</b>':'')+'</div>'+((UPD&&window._updManual)?'<a href="'+UPD.url+'" onclick="return startDl(event)"><button class="b">⬇️ '+t("আপডেট ডাউনলোড করো","Download update")+'</button></a>':'')+'<button class="b s" id="updbtn" onclick="checkUpdate(true)">'+t("আপডেট চেক করো","Check for update")+'</button></div>'};
