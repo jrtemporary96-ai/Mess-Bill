@@ -943,7 +943,7 @@ if("serviceWorker" in navigator){try{navigator.serviceWorker.register("sw.js")}c
 <script>
 function startDl(e){ls('apkVer',String(UPD?UPD.version:APP_VER));if(window.AndroidDl){e.preventDefault();var b=e.target.closest('button');if(b){b.disabled=true;b.textContent='⬇️ 0%'}window._dlBtn=b;AndroidDl.download((UPD&&UPD.url)||'https://github.com/jrtemporary96-ai/Mess-Bill/releases/download/apk-latest/Mess-Bill.apk');return false}return true}
 window._dlProgress=function(p){if(window._dlBtn)window._dlBtn.textContent='⬇️ '+p+'% '+t('ডাউনলোড হচ্ছে…','Downloading…')};
-window._dlDone=function(){if(window._dlBtn){window._dlBtn.disabled=false;window._dlBtn.textContent='📲 '+t('ইনস্টল করুন','Install');window._dlBtn.onclick=function(){AndroidDl.install()}}};
+window._dlDone=function(){if(window._dlBtn){window._dlBtn.disabled=false;window._dlBtn.textContent='📲 '+t('ইনস্টল করুন','Install');window._dlBtn.onclick=function(ev){ev.preventDefault();ev.stopPropagation();AndroidDl.install();return false}}};
 window._dlFail=function(){if(window._dlBtn){window._dlBtn.disabled=false;window._dlBtn.textContent='⬇️ '+t('আবার চেষ্টা করো','Try again')}};
 </script>
 </body>
